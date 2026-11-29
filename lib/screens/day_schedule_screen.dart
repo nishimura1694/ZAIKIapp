@@ -49,6 +49,7 @@ class DayScheduleScreen extends StatefulWidget {
 class _DayScheduleScreenState extends State<DayScheduleScreen> {
   late Future<_ShiftSheetData> _sheetFuture;
   late DateTime _date;
+  bool _hideTentative = false;
 
   @override
   void initState() {
@@ -105,7 +106,7 @@ class _DayScheduleScreenState extends State<DayScheduleScreen> {
             ),
           ],
           bottom: PreferredSize(
-            preferredSize: const Size.fromHeight(96),
+            preferredSize: const Size.fromHeight(136),
             child: Column(
               children: [
                 Row(
@@ -134,6 +135,18 @@ class _DayScheduleScreenState extends State<DayScheduleScreen> {
                       onPressed: () => _moveDay(1),
                     ),
                   ],
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: ToggleFilterButton(
+                    isActive: _hideTentative,
+                    icon: Icons.visibility_off_outlined,
+                    activeIcon: Icons.visibility_outlined,
+                    label: '仮の案件を隠す',
+                    activeLabel: '仮の案件を表示',
+                    onPressed: () =>
+                        setState(() => _hideTentative = !_hideTentative),
+                  ),
                 ),
                 const TabBar(
                   tabs: [
@@ -165,11 +178,21 @@ class _DayScheduleScreenState extends State<DayScheduleScreen> {
                 icon: Icons.event_busy_outlined,
               );
             }
-            final schedule = parseZaikiDaySchedule(
+            final parsed = parseZaikiDaySchedule(
               date: _date,
               row: row,
               roster: sheet.roster,
             );
+            final schedule = _hideTentative
+                ? DaySchedule(
+                    date: parsed.date,
+                    staff: parsed.staff,
+                    offStaff: parsed.offStaff,
+                    jobs: parsed.jobs
+                        .where((j) => !j.isTentative)
+                        .toList(growable: false),
+                  )
+                : parsed;
             if (schedule.isEmpty) {
               return const EmptyStateView(
                 message: 'この日のZAIKIの予定はありません',
