@@ -25,6 +25,7 @@ import 'package:geolocator/geolocator.dart';
 import 'core/day_schedule.dart';
 import 'core/travel_plan.dart';
 import 'services/booking_notification_service.dart';
+import 'services/web_image_normalizer.dart';
 import 'theme/app_colors.dart';
 import 'theme/app_theme.dart';
 import 'widgets/app_bottom_sheet.dart';

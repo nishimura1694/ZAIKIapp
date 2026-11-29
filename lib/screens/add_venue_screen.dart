@@ -483,10 +483,22 @@ class _AddVenueScreenState extends State<AddVenueScreen> {
 
     for (final image in _newImages) {
       final originalBytes = image.bytes;
-      final uploadBytes =
-          kIsWeb || originalBytes.lengthInBytes <= _bookingImageTargetBytes
-          ? originalBytes
-          : await compute(_processImageIsolate, {'bytes': originalBytes});
+      Uint8List uploadBytes;
+      if (kIsWeb) {
+        uploadBytes =
+            await normalizeImageForWeb(
+              originalBytes,
+              maxDimension: _bookingImageMaxDimension,
+              targetBytes: _bookingImageTargetBytes,
+            ) ??
+            originalBytes;
+      } else if (originalBytes.lengthInBytes <= _bookingImageTargetBytes) {
+        uploadBytes = originalBytes;
+      } else {
+        uploadBytes = await compute(_processImageIsolate, {
+          'bytes': originalBytes,
+        });
+      }
       final fileName =
           'venues/${DateTime.now().millisecondsSinceEpoch}_${uploadedUrls.length}.jpg';
 
