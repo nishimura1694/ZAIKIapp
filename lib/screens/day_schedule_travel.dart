@@ -739,6 +739,9 @@ class _DayScheduleTravelHostState extends State<_DayScheduleTravelHost> {
     final matches = <ScheduleJob, VenueMatch>{};
     for (final job in _schedule.jobs) {
       if (job.source != ScheduleJobSource.transport) continue;
+      // 「仮」の案件はまだ確定していないので、現場の照合・移動時間の
+      // 計算からは外す（見積から会場を新規登録することもしない）。
+      if (job.isTentative) continue;
       if (job is ExtraStopJob) {
         matches[job] = VenueMatch(
           venueId: job.stop.placeId,
