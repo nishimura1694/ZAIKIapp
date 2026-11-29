@@ -6,6 +6,7 @@
     "node": "22"
   },
   "scripts": {
+    "test": "node --test test/travel_times.test.js",
     "deploy": "firebase deploy --only functions",
     "serve": "firebase emulators:start --only functions"
   },

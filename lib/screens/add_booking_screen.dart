@@ -82,26 +82,18 @@ class _AddBookingScreenState extends State<AddBookingScreen> {
   String _venueSearchQuery = '';
   bool _isTra = false;
   bool _isOpe = false;
+  bool _isShajo = false;
   List<_SearchResultDocument> _lastVenuePickerDocs = const [];
-  Timer? _autoSaveDebounce;
   String? _lastSavedDraftSignature;
 
   bool get _isEditMode => widget.docId != null;
 
-  List<TextEditingController> get _autoSaveControllers => [
-    _customerController,
-    _staffController,
-    _dateController,
-    _remarksController,
-    _handoverController,
-    _resultController,
-    _issueController,
-    _solutionController,
-    _nextController,
-  ];
-
   Map<String, dynamic> _buildBookingDraftData() {
-    final customerTags = <String>[if (_isTra) 'トラ', if (_isOpe) 'オペ'];
+    final customerTags = <String>[
+      if (_isTra) 'トラ',
+      if (_isOpe) 'オペ',
+      if (_isShajo) '車上',
+    ];
     return {
       'customerName': _customerController.text.trim(),
       'staffName': _staffController.text.trim(),
@@ -128,20 +120,6 @@ class _AddBookingScreenState extends State<AddBookingScreen> {
 
   String _buildBookingDraftSignature() => jsonEncode(_buildBookingDraftData());
 
-  void _onBookingInputChanged() {
-    if (!_isEditMode) return;
-    _scheduleAutoSave();
-  }
-
-  void _scheduleAutoSave() {
-    if (!_isEditMode) return;
-    _autoSaveDebounce?.cancel();
-    _autoSaveDebounce = Timer(const Duration(milliseconds: 700), () {
-      if (!mounted) return;
-      unawaited(_save(closeOnSuccess: false, showValidationError: false));
-    });
-  }
-
   @override
   void initState() {
     super.initState();
@@ -161,6 +139,7 @@ class _AddBookingScreenState extends State<AddBookingScreen> {
           const <String>{};
       _isTra = d['isTra'] == true || customerTags.contains('トラ');
       _isOpe = d['isOpe'] == true || customerTags.contains('オペ');
+      _isShajo = d['isShajo'] == true || customerTags.contains('車上');
       _selectedVenueId = d['venueId'];
       _selectedVenueName = d['venueName'];
       _venueSearchController.text = d['venueName'] ?? '';
@@ -172,18 +151,11 @@ class _AddBookingScreenState extends State<AddBookingScreen> {
       _venueSearchQuery = _venueSearchController.text;
     }
 
-    for (final controller in _autoSaveControllers) {
-      controller.addListener(_onBookingInputChanged);
-    }
     _lastSavedDraftSignature = _buildBookingDraftSignature();
   }
 
   @override
   void dispose() {
-    _autoSaveDebounce?.cancel();
-    for (final controller in _autoSaveControllers) {
-      controller.removeListener(_onBookingInputChanged);
-    }
     _customerController.dispose();
     _staffController.dispose();
     _dateController.dispose();
@@ -257,7 +229,6 @@ class _AddBookingScreenState extends State<AddBookingScreen> {
         _venueSearchQuery = name;
         _showVenueList = false;
       });
-      _scheduleAutoSave();
       _showSnackBar('新規会場として登録しました');
     } catch (e) {
       _showSnackBar('会場登録に失敗しました: $e');
@@ -285,7 +256,6 @@ class _AddBookingScreenState extends State<AddBookingScreen> {
           _existingUrls.remove(url);
           _newImages.add(_PendingImage(bytes: result));
         });
-        _scheduleAutoSave();
       }
     } catch (e) {
       _showSnackBar('画像の読み込みに失敗しました');
@@ -304,7 +274,6 @@ class _AddBookingScreenState extends State<AddBookingScreen> {
         final index = _newImages.indexOf(image);
         if (index >= 0) _newImages[index] = _PendingImage(bytes: result);
       });
-      _scheduleAutoSave();
     }
   }
 
@@ -333,7 +302,6 @@ class _AddBookingScreenState extends State<AddBookingScreen> {
     setState(() {
       _newImages.add(_PendingImage(bytes: memoImage));
     });
-    _scheduleAutoSave();
   }
 
   // --- Logic: Image Management ---
@@ -362,7 +330,6 @@ class _AddBookingScreenState extends State<AddBookingScreen> {
     }
 
     setState(() => _newImages.addAll(pendingImages));
-    _scheduleAutoSave();
   }
 
   // --- Logic: Save ---
@@ -470,7 +437,11 @@ class _AddBookingScreenState extends State<AddBookingScreen> {
       venueName = (venueDoc.data()?['name'] ?? '').toString();
     }
 
-    final customerTags = <String>[if (_isTra) 'トラ', if (_isOpe) 'オペ'];
+    final customerTags = <String>[
+      if (_isTra) 'トラ',
+      if (_isOpe) 'オペ',
+      if (_isShajo) '車上',
+    ];
     final customerName = _customerController.text.trim();
 
     final data = {
@@ -478,6 +449,7 @@ class _AddBookingScreenState extends State<AddBookingScreen> {
       'customerTags': customerTags,
       'isTra': _isTra,
       'isOpe': _isOpe,
+      'isShajo': _isShajo,
       'staffName': _staffController.text.trim(),
       'bookingDate': _dateController.text.trim(),
       'remarks': _remarksController.text.trim(),
@@ -633,12 +605,12 @@ class _AddBookingScreenState extends State<AddBookingScreen> {
                   _buildTextField(_solutionController, '解決策', maxLines: 3),
                   _buildTextField(_nextController, '次回へ', maxLines: 3),
                   const SizedBox(height: 40),
-                  if (!_isEditMode) _buildSaveButton(),
+                  _buildSaveButton(),
                   const SizedBox(height: 100),
                 ],
               ),
             ),
-            if (_isUploading && !_isEditMode) _buildLoadingOverlay(),
+            if (_isUploading) _buildLoadingOverlay(),
           ],
         ),
       ),
@@ -742,7 +714,6 @@ class _AddBookingScreenState extends State<AddBookingScreen> {
                           _venueSearchQuery = venueName;
                           _showVenueList = false;
                         });
-                        _scheduleAutoSave();
                       },
                     );
                   },
@@ -795,7 +766,6 @@ class _AddBookingScreenState extends State<AddBookingScreen> {
             selected: _isTra,
             onSelected: (selected) {
               setState(() => _isTra = selected);
-              _scheduleAutoSave();
             },
           ),
           const SizedBox(width: 8),
@@ -804,7 +774,14 @@ class _AddBookingScreenState extends State<AddBookingScreen> {
             selected: _isOpe,
             onSelected: (selected) {
               setState(() => _isOpe = selected);
-              _scheduleAutoSave();
+            },
+          ),
+          const SizedBox(width: 8),
+          FilterChip(
+            label: const Text('車上'),
+            selected: _isShajo,
+            onSelected: (selected) {
+              setState(() => _isShajo = selected);
             },
           ),
         ],
@@ -851,7 +828,6 @@ class _AddBookingScreenState extends State<AddBookingScreen> {
             setState(
               () => _dateController.text = DateFormat('yyyy/MM/dd').format(d),
             );
-            _scheduleAutoSave();
           }
         },
       ),
@@ -879,7 +855,6 @@ class _AddBookingScreenState extends State<AddBookingScreen> {
                 url: url,
                 onRemove: () {
                   setState(() => _existingUrls.remove(url));
-                  _scheduleAutoSave();
                 },
                 onEdit: () => _openAnnotationFromUrl(url),
               ),
@@ -890,7 +865,6 @@ class _AddBookingScreenState extends State<AddBookingScreen> {
                 bytes: image.bytes,
                 onRemove: () {
                   setState(() => _newImages.remove(image));
-                  _scheduleAutoSave();
                 },
                 onEdit: () => _openAnnotationFromPendingImage(image),
               ),
@@ -924,7 +898,6 @@ class _AddBookingScreenState extends State<AddBookingScreen> {
                           _existingPdfNames.removeAt(entry.key);
                         }
                       });
-                      _scheduleAutoSave();
                     },
                     onMemo: () => _createPdfMemoWithPen(label),
                   );

@@ -83,5 +83,4 @@ class DefaultFirebaseOptions {
     authDomain: 'coffee-spark-ai-barista-844b4.firebaseapp.com',
     storageBucket: 'coffee-spark-ai-barista-844b4.firebasestorage.app',
   );
-
 }

@@ -1708,7 +1708,7 @@ List<String> _extractBookingTagsFromData(Map<String, dynamic> data) {
     for (final raw in rawTags) {
       final tag = raw.toString().trim();
       if (tag.isEmpty) continue;
-      if (tag == 'トラ' || tag == 'オペ') {
+      if (tag == 'トラ' || tag == 'オペ' || tag == '車上') {
         tags.add(tag);
       }
     }
@@ -1716,20 +1716,35 @@ List<String> _extractBookingTagsFromData(Map<String, dynamic> data) {
 
   if (data['isTra'] == true) tags.add('トラ');
   if (data['isOpe'] == true) tags.add('オペ');
+  if (data['isShajo'] == true) tags.add('車上');
 
   final ordered = <String>[];
   if (tags.contains('トラ')) ordered.add('トラ');
   if (tags.contains('オペ')) ordered.add('オペ');
+  if (tags.contains('車上')) ordered.add('車上');
   return ordered;
 }
 
 Widget _buildBookingTagChip(String label) {
-  final isTra = label == 'トラ';
-  final backgroundColor = isTra
-      ? const Color(0xFFE3F2FD)
-      : const Color(0xFFFFF3E0);
-  final borderColor = isTra ? const Color(0xFF90CAF9) : const Color(0xFFFFCC80);
-  final textColor = isTra ? const Color(0xFF1565C0) : const Color(0xFFE65100);
+  final Color backgroundColor;
+  final Color borderColor;
+  final Color textColor;
+  switch (label) {
+    case 'トラ':
+      backgroundColor = const Color(0xFFE3F2FD);
+      borderColor = const Color(0xFF90CAF9);
+      textColor = const Color(0xFF1565C0);
+      break;
+    case '車上':
+      backgroundColor = const Color(0xFFE8F5E9);
+      borderColor = const Color(0xFFA5D6A7);
+      textColor = const Color(0xFF2E7D32);
+      break;
+    default: // オペ
+      backgroundColor = const Color(0xFFFFF3E0);
+      borderColor = const Color(0xFFFFCC80);
+      textColor = const Color(0xFFE65100);
+  }
 
   return Container(
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),

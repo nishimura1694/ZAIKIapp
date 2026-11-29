@@ -4,8 +4,10 @@ import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:image/image.dart' as img;
 
 class ImageService {
-  static Future<Uint8List> compressImage(Uint8List data, {int maxBytes = 200 * 1024}) async {
-    
+  static Future<Uint8List> compressImage(
+    Uint8List data, {
+    int maxBytes = 200 * 1024,
+  }) async {
     // 1. Webの場合の処理（Dart製ライブラリのみ使用）
     if (kIsWeb) {
       return _compressWeb(data, maxBytes);

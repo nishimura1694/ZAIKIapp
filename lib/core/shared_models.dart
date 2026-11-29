@@ -362,4 +362,3 @@ const Map<String, String> _halfwidthKanaDigraphMap = {
   'ﾜﾞ': 'ヷ',
   'ｦﾞ': 'ヺ',
 };
-

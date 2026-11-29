@@ -147,8 +147,7 @@ class BookingNotificationService {
 
   /// OS側の通知許可状態(端末の設定でブロックされていないか)を確認する。
   Future<AuthorizationStatus> osPermissionStatus() async {
-    final settings = await FirebaseMessaging.instance
-        .getNotificationSettings();
+    final settings = await FirebaseMessaging.instance.getNotificationSettings();
     return settings.authorizationStatus;
   }
 

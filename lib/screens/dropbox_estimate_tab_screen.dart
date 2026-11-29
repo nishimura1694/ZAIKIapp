@@ -335,7 +335,14 @@ String _buildDisplayRangeLabel(DateTime now, {required bool includePast}) {
 
 class _MonthlyEstimateJobTile extends StatefulWidget {
   final _MonthlyEstimateJob job;
-  const _MonthlyEstimateJobTile({required this.job});
+
+  /// 最初から中身を開いて出すか。
+  final bool initiallyExpanded;
+
+  const _MonthlyEstimateJobTile({
+    required this.job,
+    this.initiallyExpanded = false,
+  });
 
   @override
   State<_MonthlyEstimateJobTile> createState() =>
@@ -478,6 +485,7 @@ class _MonthlyEstimateJobTileState extends State<_MonthlyEstimateJobTile> {
         job.deliveryAddress!,
     ];
     return ExpansionTile(
+      initiallyExpanded: widget.initiallyExpanded,
       tilePadding: EdgeInsets.zero,
       childrenPadding: const EdgeInsets.only(bottom: 8),
       title: Text(
@@ -559,6 +567,7 @@ class DropboxEstimateTabScreen extends StatefulWidget {
     this.initialSearchQuery,
     this.initialDeliveryDate,
     this.initialEstimateJobId,
+    this.expandInitialResults = false,
   });
 
   final String? initialSearchQuery;
@@ -573,6 +582,10 @@ class DropboxEstimateTabScreen extends StatefulWidget {
   /// これが一致する案件が見つかれば、顧客名・日付の曖昧一致に頼らず
   /// その案件だけを確実に表示する。ユーザーが検索語を編集した時点で解除する。
   final String? initialEstimateJobId;
+
+  /// 最初の検索結果の見積を、開いた状態で出す（1日のスケジュールの車ごとの動きから）。
+  /// 検索語を編集したら、閉じた状態に戻す。
+  final bool expandInitialResults;
 
   @override
   State<DropboxEstimateTabScreen> createState() =>
@@ -591,6 +604,7 @@ class _DropboxEstimateTabScreenState extends State<DropboxEstimateTabScreen>
   String _searchQuery = '';
   DateTime? _strictDeliveryDate;
   String? _strictEstimateJobId;
+  late bool _expandResults = widget.expandInitialResults;
 
   @override
   bool get wantKeepAlive => true;
@@ -612,6 +626,7 @@ class _DropboxEstimateTabScreenState extends State<DropboxEstimateTabScreen>
         // 検索語をユーザーが編集したら、予約日・案件IDによる絞り込みは解除する。
         _strictDeliveryDate = null;
         _strictEstimateJobId = null;
+        _expandResults = false;
       });
     });
   }
@@ -686,10 +701,7 @@ class _DropboxEstimateTabScreenState extends State<DropboxEstimateTabScreen>
             return const SkeletonList();
           }
           if (snapshot.hasError) {
-            return ErrorRetryView(
-              message: '読み込みに失敗しました',
-              onRetry: _reload,
-            );
+            return ErrorRetryView(message: '読み込みに失敗しました', onRetry: _reload);
           }
           final allJobs = snapshot.data ?? const <_MonthlyEstimateJob>[];
           final strictJobId = _strictEstimateJobId;
@@ -780,7 +792,10 @@ class _DropboxEstimateTabScreenState extends State<DropboxEstimateTabScreen>
                     return SectionCard(
                       child: Padding(
                         padding: const EdgeInsets.all(12),
-                        child: _MonthlyEstimateJobTile(job: jobs[index]),
+                        child: _MonthlyEstimateJobTile(
+                          job: jobs[index],
+                          initiallyExpanded: _expandResults,
+                        ),
                       ),
                     );
                   },

@@ -73,6 +73,109 @@ service cloud.firestore {
       allow delete: if true;
     }
 
+    // 1日のスケジュール：移動時間の出発地点（倉庫）。住所は固定で、アプリからは変えない。
+    match /scheduleSettings/{docId} {
+      allow read: if true;
+      allow create, update, delete: if false;
+    }
+
+    // 1日のスケジュール：案件ごとに手で選び直した現場。
+    match /scheduleVenueLinks/{docId} {
+      allow read: if true;
+      allow create, update: if request.resource.data.keys().hasOnly([
+          'venueId', 'venueName', 'jobTitle', 'date', 'updatedAt'
+        ]) &&
+        request.resource.data.venueId is string &&
+        request.resource.data.venueId.size() <= 64 &&
+        request.resource.data.venueName is string &&
+        request.resource.data.venueName.size() <= 200 &&
+        request.resource.data.jobTitle is string &&
+        request.resource.data.jobTitle.size() <= 300 &&
+        request.resource.data.date is string &&
+        request.resource.data.date.size() <= 10 &&
+        isTimestampOrNull(request.resource.data.updatedAt);
+      allow delete: if true;
+    }
+
+    // 1日のスケジュール：現場と現場のあいだを直行にするか、倉庫に戻るか。
+    match /scheduleRouteChoices/{docId} {
+      allow read: if true;
+      allow create, update: if request.resource.data.keys().hasOnly([
+          'mode', 'date', 'updatedAt'
+        ]) &&
+        request.resource.data.mode in ['direct', 'depot'] &&
+        request.resource.data.date is string &&
+        request.resource.data.date.size() <= 10 &&
+        isTimestampOrNull(request.resource.data.updatedAt);
+      allow delete: if true;
+    }
+
+    // 1日のスケジュール：案件ごとの設営・撤収の時間（分）。
+    match /scheduleJobSettings/{docId} {
+      allow read: if true;
+      allow create, update: if request.resource.data.keys().hasOnly([
+          'setupMinutes', 'teardownMinutes', 'vehicleWork', 'jobTitle', 'date',
+          'updatedAt'
+        ]) &&
+        (!('vehicleWork' in request.resource.data) ||
+          (request.resource.data.vehicleWork is map &&
+           request.resource.data.vehicleWork.size() <= 10)) &&
+        (!('setupMinutes' in request.resource.data) ||
+          (request.resource.data.setupMinutes is int &&
+           request.resource.data.setupMinutes >= 0 &&
+           request.resource.data.setupMinutes <= 600)) &&
+        (!('teardownMinutes' in request.resource.data) ||
+          (request.resource.data.teardownMinutes is int &&
+           request.resource.data.teardownMinutes >= 0 &&
+           request.resource.data.teardownMinutes <= 600)) &&
+        request.resource.data.jobTitle is string &&
+        request.resource.data.jobTitle.size() <= 300 &&
+        request.resource.data.date is string &&
+        request.resource.data.date.size() <= 10 &&
+        isTimestampOrNull(request.resource.data.updatedAt);
+      allow delete: if true;
+    }
+
+    // 1日のスケジュール：車の一日に足した立ち寄り（給油・昼休憩など）。
+    match /scheduleExtraStops/{docId} {
+      allow read: if true;
+      allow create, update: if request.resource.data.keys().hasOnly([
+          'date', 'vehicle', 'purpose', 'placeId', 'placeName',
+          'minutes', 'stayMinutes', 'lat', 'lng', 'updatedAt'
+        ]) &&
+        // 地図で選んだ地点（任意）。
+        (!('lat' in request.resource.data) ||
+          (request.resource.data.lat is number &&
+           request.resource.data.lat >= -90 &&
+           request.resource.data.lat <= 90)) &&
+        (!('lng' in request.resource.data) ||
+          (request.resource.data.lng is number &&
+           request.resource.data.lng >= -180 &&
+           request.resource.data.lng <= 180)) &&
+        request.resource.data.date is string &&
+        request.resource.data.date.size() <= 10 &&
+        request.resource.data.vehicle is string &&
+        request.resource.data.vehicle.size() > 0 &&
+        request.resource.data.vehicle.size() <= 20 &&
+        request.resource.data.purpose is string &&
+        request.resource.data.purpose.size() <= 30 &&
+        request.resource.data.placeId is string &&
+        request.resource.data.placeId.size() > 0 &&
+        request.resource.data.placeId.size() <= 64 &&
+        request.resource.data.placeName is string &&
+        request.resource.data.placeName.size() <= 200 &&
+        request.resource.data.minutes is int &&
+        request.resource.data.minutes >= 0 &&
+        request.resource.data.minutes <= 2880 &&
+        request.resource.data.stayMinutes is int &&
+        request.resource.data.stayMinutes >= 0 &&
+        request.resource.data.stayMinutes <= 600 &&
+        isTimestampOrNull(request.resource.data.updatedAt);
+      allow delete: if true;
+    }
+
+    // travelTimeCache・travelTimeUsage は Cloud Functions だけが読み書きする（下の既定で拒否）。
+
     match /notificationTokens/{docId} {
       allow read: if false;
       allow create, update: if isNotificationTokenPayload();

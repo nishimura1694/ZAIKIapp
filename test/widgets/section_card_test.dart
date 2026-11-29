@@ -23,10 +23,7 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
-          body: SectionCard(
-            palette: StatusPalette.today,
-            child: Text('選択中'),
-          ),
+          body: SectionCard(palette: StatusPalette.today, child: Text('選択中')),
         ),
       ),
     );

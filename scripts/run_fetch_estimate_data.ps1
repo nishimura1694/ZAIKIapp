@@ -33,15 +33,31 @@ if ($changed) {
 # データに変更があった場合のみ、Web版(Firebase Hosting)もビルド・デプロイして自動反映する。
 if ($changed) {
     "building web app" | Tee-Object -FilePath $logFile -Append
-    flutter build web --release *>&1 | Tee-Object -FilePath $logFile -Append | Out-Null
-    if ($LASTEXITCODE -eq 0) {
+    # 差分ビルドだと manifest.json や AssetManifest が出力されないことがあり、
+    # そのまま公開するとアプリが真っ白になる。毎回 clean してから作る。
+    flutter clean *>&1 | Tee-Object -FilePath $logFile -Append | Out-Null
+    flutter build web --release --no-wasm-dry-run *>&1 | Tee-Object -FilePath $logFile -Append | Out-Null
+    $buildExitCode = $LASTEXITCODE
+    $required = @(
+        "build\web\index.html",
+        "build\web\main.dart.js",
+        "build\web\manifest.json",
+        "build\web\assets\AssetManifest.bin.json",
+        "build\web\assets\FontManifest.json"
+    )
+    $missing = @($required | Where-Object { -not (Test-Path (Join-Path $repoRoot $_)) })
+    if ($buildExitCode -eq 0 -and $missing.Count -gt 0) {
+        "build output is incomplete, skipping deploy: $($missing -join ', ')" | Tee-Object -FilePath $logFile -Append
+        $buildExitCode = 1
+    }
+    if ($buildExitCode -eq 0) {
         "deploying to Firebase Hosting" | Tee-Object -FilePath $logFile -Append
         firebase deploy --only hosting *>&1 | Tee-Object -FilePath $logFile -Append | Out-Null
         if ($LASTEXITCODE -ne 0) {
             "firebase deploy failed (exit $LASTEXITCODE)" | Tee-Object -FilePath $logFile -Append
         }
     } else {
-        "flutter build web failed (exit $LASTEXITCODE), skipping deploy" | Tee-Object -FilePath $logFile -Append
+        "flutter build web failed or incomplete, skipping deploy" | Tee-Object -FilePath $logFile -Append
     }
 }
 

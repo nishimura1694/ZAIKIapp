@@ -5,6 +5,7 @@ const { getStorage } = require("firebase-admin/storage");
 const { getFirestore, FieldValue } = require("firebase-admin/firestore");
 const { getMessaging } = require("firebase-admin/messaging");
 const { PDFDocument } = require("pdf-lib");
+const travelTimes = require("./travel_times");
 
 initializeApp();
 const db = getFirestore();
@@ -192,3 +193,22 @@ exports.optimizeBookingPdf = functions.storage.object().onFinalize(async (object
     savedBytes: originalBytes.length - optimizedBytes.length,
   });
 });
+
+// 1日のスケジュール画面の移動時間（倉庫 → 現場 → 次の現場）。
+// API キーは Secret Manager の ROUTES_API_KEY に置く。
+exports.computeTravelTimes = functions
+  .runWith({ secrets: ["ROUTES_API_KEY"], timeoutSeconds: 60, memory: "256MB" })
+  .https.onCall(async (data) => {
+    try {
+      return await travelTimes.computeTravelTimes(data, {
+        db,
+        apiKey: process.env.ROUTES_API_KEY,
+      });
+    } catch (error) {
+      if (error instanceof travelTimes.TravelTimeError) {
+        throw new functions.https.HttpsError(error.code, error.message);
+      }
+      logger.error("computeTravelTimes failed", error);
+      throw new functions.https.HttpsError("internal", "移動時間を計算できませんでした");
+    }
+  });

@@ -203,10 +203,7 @@ class _VenueListScreenState extends State<VenueListScreen>
         hintText: '会場名・部屋名で検索...',
         onChanged: (_) => _onSearchChanged(),
         suffixIcon: isSearching
-            ? IconButton(
-                icon: const Icon(Icons.clear),
-                onPressed: clearSearch,
-              )
+            ? IconButton(icon: const Icon(Icons.clear), onPressed: clearSearch)
             : null,
         filterRow: ListView(
           scrollDirection: Axis.horizontal,
@@ -414,9 +411,7 @@ class _VenueListScreenState extends State<VenueListScreen>
                                         Text(
                                           (data['shopAndRoom'] ?? '-')
                                               .toString(),
-                                          style: const TextStyle(
-                                            fontSize: 17,
-                                          ),
+                                          style: const TextStyle(fontSize: 17),
                                         ),
                                       ],
                                     ),

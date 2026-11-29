@@ -502,8 +502,7 @@ class _ShiftSplitScreenState extends State<ShiftSplitScreen>
 
   /// シフト行の中に「仮」を含む値（仮予約・仮確定など）があるかどうか。
   bool _rowContainsKari(_ExtractedDateRow row) {
-    bool listHasKari(List<String> values) =>
-        values.any((v) => v.contains('仮'));
+    bool listHasKari(List<String> values) => values.any((v) => v.contains('仮'));
     if (listHasKari(row.kValues)) return true;
     for (final values in row.mToTValuesByKey.values) {
       if (listHasKari(values)) return true;
@@ -708,6 +707,17 @@ class _ShiftSplitScreenState extends State<ShiftSplitScreen>
     return Scaffold(
       appBar: AppBar(
         title: const Text('シフト'),
+        actions: [
+          IconButton(
+            tooltip: '1日のスケジュール',
+            icon: const Icon(Icons.view_timeline_outlined),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const DayScheduleScreen(),
+              ),
+            ),
+          ),
+        ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(48),
           child: SingleChildScrollView(
@@ -718,8 +728,7 @@ class _ShiftSplitScreenState extends State<ShiftSplitScreen>
                 FilterChip(
                   label: const Text('仮のみ表示'),
                   selected: _showKariOnly,
-                  onSelected: (value) =>
-                      setState(() => _showKariOnly = value),
+                  onSelected: (value) => setState(() => _showKariOnly = value),
                 ),
                 const SizedBox(width: 8),
                 FilterChip(
@@ -801,11 +810,7 @@ class _ShiftSplitScreenState extends State<ShiftSplitScreen>
 
             if (_showKariOnly) {
               // 仮抽出は「今日から1か月先の週末（日曜）まで」に絞り込む。
-              final oneMonthLater = DateTime(
-                now.year,
-                now.month + 1,
-                now.day,
-              );
+              final oneMonthLater = DateTime(now.year, now.month + 1, now.day);
               final daysUntilSunday = (7 - oneMonthLater.weekday) % 7;
               final kariMaxDate = oneMonthLater.add(
                 Duration(days: daysUntilSunday),

@@ -12,6 +12,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   bool _hasOpenedShiftTab = false;
   bool _hasOpenedVenueTab = false;
   bool _hasOpenedEstimateTab = false;
+  bool _hasOpenedPhotoAlbumTab = false;
   final GlobalKey<_VenueListScreenState> _venueListKey =
       GlobalKey<_VenueListScreenState>();
   final GlobalKey<_BookingListScreenState> _bookingListKey =
@@ -20,10 +21,14 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       GlobalKey<_ShiftSplitScreenState>();
   final GlobalKey<_DropboxEstimateTabScreenState> _estimateTabKey =
       GlobalKey<_DropboxEstimateTabScreenState>();
+  final GlobalKey<_PhotoAlbumScreenState> _photoAlbumKey =
+      GlobalKey<_PhotoAlbumScreenState>();
   final GlobalKey<NavigatorState> _bookingNavKey = GlobalKey<NavigatorState>();
   final GlobalKey<NavigatorState> _shiftNavKey = GlobalKey<NavigatorState>();
   final GlobalKey<NavigatorState> _venueNavKey = GlobalKey<NavigatorState>();
   final GlobalKey<NavigatorState> _estimateNavKey = GlobalKey<NavigatorState>();
+  final GlobalKey<NavigatorState> _photoAlbumNavKey =
+      GlobalKey<NavigatorState>();
 
   Widget _wrapInNavigator(GlobalKey<NavigatorState> navKey, Widget home) {
     return Navigator(
@@ -49,18 +54,24 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     _estimateNavKey,
     DropboxEstimateTabScreen(key: _estimateTabKey),
   );
+  late final Widget _photoAlbumPage = _wrapInNavigator(
+    _photoAlbumNavKey,
+    PhotoAlbumScreen(key: _photoAlbumKey),
+  );
 
   List<GlobalKey<NavigatorState>> get _navKeys => [
     _bookingNavKey,
     _estimateNavKey,
     _shiftNavKey,
     _venueNavKey,
+    _photoAlbumNavKey,
   ];
 
   void _markTabAsOpened(int index) {
     if (index == 1) _hasOpenedEstimateTab = true;
     if (index == 2) _hasOpenedShiftTab = true;
     if (index == 3) _hasOpenedVenueTab = true;
+    if (index == 4) _hasOpenedPhotoAlbumTab = true;
   }
 
   void _handleTabChange(int index) {
@@ -97,6 +108,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       case 3:
         _venueListKey.currentState?.resetToInitialState();
         break;
+      case 4:
+        _photoAlbumKey.currentState?.resetToInitialState();
+        break;
     }
   }
 
@@ -121,6 +135,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             _hasOpenedEstimateTab ? _estimatePage : const SizedBox.shrink(),
             _hasOpenedShiftTab ? _shiftPage : const SizedBox.shrink(),
             _hasOpenedVenueTab ? _venuePage : const SizedBox.shrink(),
+            _hasOpenedPhotoAlbumTab ? _photoAlbumPage : const SizedBox.shrink(),
           ],
         ),
         bottomNavigationBar: NavigationBar(
@@ -148,6 +163,11 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
               icon: Icon(Icons.location_city_outlined),
               selectedIcon: Icon(Icons.location_city),
               label: '会場',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.photo_library_outlined),
+              selectedIcon: Icon(Icons.photo_library),
+              label: '写真',
             ),
           ],
         ),

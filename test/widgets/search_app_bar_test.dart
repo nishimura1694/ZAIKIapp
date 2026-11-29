@@ -60,9 +60,7 @@ void main() {
     expect(find.text('すべて'), findsOneWidget);
   });
 
-  testWidgets('scales up slightly when the field gains focus', (
-    tester,
-  ) async {
+  testWidgets('scales up slightly when the field gains focus', (tester) async {
     final controller = TextEditingController();
     await tester.pumpWidget(
       MaterialApp(
