@@ -487,7 +487,8 @@ class _DayScheduleGanttView extends StatelessWidget {
   static const double _headerHeight = 28;
   static const double _sectionHeight = 28;
 
-  /// 移動・設営撤収の帯の高さ。案件のバーと同じ文字サイズで読めるようにする。
+  /// 行の上下の余白。移動・設営撤収の帯も、この余白を除いて
+  /// 案件のバーとまったく同じ高さ・文字サイズで描く。
   static const double _infoStripHeight = 14;
 
   /// 移動・設営撤収の帯の最小幅。短い時間でも文字が隠れないように、
@@ -800,8 +801,8 @@ class _DayScheduleGanttView extends StatelessWidget {
     return Positioned(
       left: left,
       width: width,
-      bottom: 0,
-      height: _infoStripHeight,
+      top: _infoStripHeight,
+      bottom: _infoStripHeight,
       child: Tooltip(
         message:
             '${plan.placeName(leg.fromId)} → ${plan.placeName(leg.toId)}\n'
@@ -867,8 +868,8 @@ class _DayScheduleGanttView extends StatelessWidget {
             return Positioned(
               left: left,
               width: width,
-              top: 0,
-              height: _infoStripHeight,
+              top: _infoStripHeight,
+              bottom: _infoStripHeight,
               child: Tooltip(
                 message:
                     '$label（${formatMinutes(start)}〜${formatMinutes(start + minutes)}）',
@@ -990,8 +991,8 @@ class _DayScheduleGanttView extends StatelessWidget {
     return Positioned(
       left: left,
       width: width,
-      bottom: 0,
-      height: _infoStripHeight,
+      top: _infoStripHeight,
+      bottom: _infoStripHeight,
       child: Tooltip(
         message:
             '${_formatDepotSlack(wait.slack)}\n'
