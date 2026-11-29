@@ -573,6 +573,14 @@ class _VenuePhotoViewerState extends State<_VenuePhotoViewer> {
     super.dispose();
   }
 
+  void _goToPage(int index) {
+    _pageController.animateToPage(
+      index,
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeOut,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -617,6 +625,39 @@ class _VenuePhotoViewerState extends State<_VenuePhotoViewer> {
                     child: Text(
                       '${_currentIndex + 1} / ${widget.urls.length}',
                       style: const TextStyle(color: Colors.white),
+                    ),
+                  ),
+                ),
+              ),
+            if (widget.urls.length > 1 && _currentIndex > 0)
+              Positioned(
+                left: 4,
+                top: 0,
+                bottom: 0,
+                child: Center(
+                  child: IconButton(
+                    onPressed: () => _goToPage(_currentIndex - 1),
+                    icon: const Icon(Icons.chevron_left, color: Colors.white),
+                    iconSize: 36,
+                    style: IconButton.styleFrom(
+                      backgroundColor: Colors.black38,
+                    ),
+                  ),
+                ),
+              ),
+            if (widget.urls.length > 1 &&
+                _currentIndex < widget.urls.length - 1)
+              Positioned(
+                right: 4,
+                top: 0,
+                bottom: 0,
+                child: Center(
+                  child: IconButton(
+                    onPressed: () => _goToPage(_currentIndex + 1),
+                    icon: const Icon(Icons.chevron_right, color: Colors.white),
+                    iconSize: 36,
+                    style: IconButton.styleFrom(
+                      backgroundColor: Colors.black38,
                     ),
                   ),
                 ),
