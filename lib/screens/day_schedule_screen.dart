@@ -182,7 +182,12 @@ class _DayScheduleScreenState extends State<DayScheduleScreen> {
               // 立ち寄りを足した予定（travel.schedule）を表示する。
               builder: (context, travel) => TabBarView(
                 children: [
-                  _DayScheduleVehicleFlowView(travel: travel),
+                  _DayScheduleGanttView(
+                    schedule: travel.schedule,
+                    isToday: isToday,
+                    colors: colors,
+                    travel: travel,
+                  ),
                   _DayScheduleTimelineView(
                     schedule: travel.schedule,
                     colors: colors,
@@ -223,6 +228,9 @@ const Map<String, Color> _vehicleColorMap = {
 
 /// 車が書かれていない案件の色。
 const Color _noVehicleColor = Color(0xFFB8B2A6);
+
+/// ガントの「案件・予約」の行の色。車やスタッフの色は車・スタッフの行で見る。
+const Color _ganttJobRowColor = Color(0xFF9E9A93);
 
 /// 車両ごとの色分け。案件のバー・スタッフの行・車の行を、その案件で使う車の色で塗る。
 /// 車が複数の案件は縞になる。
@@ -454,6 +462,1199 @@ void _showJobDetailSheet(
       ),
     ),
   );
+}
+
+// ---------------------------------------------------------------------------
+// スタッフ別（ガント）
+// ---------------------------------------------------------------------------
+
+class _DayScheduleGanttView extends StatelessWidget {
+  final DaySchedule schedule;
+  final bool isToday;
+  final _ScheduleColors colors;
+  final _DayTravelPlan? travel;
+
+  const _DayScheduleGanttView({
+    required this.schedule,
+    required this.isToday,
+    required this.colors,
+    this.travel,
+  });
+
+  static const double _labelWidth = 112;
+  static const double _hourWidth = 56;
+  static const double _rowHeight = 44;
+  static const double _headerHeight = 28;
+  static const double _sectionHeight = 28;
+
+  /// 終わりが書かれていない出勤を、どこまで描くか（営業終了の目安）。
+  static const int _defaultShiftEnd = 19 * 60;
+
+  @override
+  Widget build(BuildContext context) {
+    final jobs =
+        schedule.jobs.where((j) => !j.isCancelled && j.span != null).toList()
+          ..sort((a, b) => a.span!.start!.compareTo(b.span!.start!));
+
+    // 表示する時間の範囲（7時〜22時を基本に、はみ出す予定があれば広げる）。
+    final travelTimings = [
+      for (final leg in travel?.legs ?? const <TravelLeg>[])
+        ?travel!.timingOf(leg),
+    ];
+    final points = <int>[
+      for (final s in schedule.staff) ...[?s.time.start, ?s.time.end],
+      for (final j in jobs) ...[j.span!.start!, j.span!.end!],
+      for (final t in travelTimings) ...[t.depart, t.arrive],
+    ];
+    var startHour = 7;
+    var endHour = 22;
+    for (final p in points) {
+      startHour = math.min(startHour, p ~/ 60);
+      endHour = math.max(endHour, (p + 59) ~/ 60);
+    }
+    startHour = startHour.clamp(0, 23);
+    endHour = endHour.clamp(startHour + 1, 32);
+    final rangeStart = startHour * 60;
+    final rangeEnd = endHour * 60;
+    final gridWidth = (endHour - startHour) * _hourWidth;
+
+    double x(int minutes) =>
+        (minutes.clamp(rangeStart, rangeEnd) - rangeStart) / 60 * _hourWidth;
+
+    final now = DateTime.now();
+    final nowMinutes = now.hour * 60 + now.minute;
+    final showNow =
+        isToday && nowMinutes >= rangeStart && nowMinutes <= rangeEnd;
+
+    // 左の名前欄と右の時間軸を、同じ高さの行で組み立てる。
+    final labelCells = <Widget>[];
+    final gridCells = <Widget>[];
+
+    void addSection(String title) {
+      labelCells.add(
+        Container(
+          height: _sectionHeight,
+          alignment: Alignment.centerLeft,
+          padding: const EdgeInsets.only(left: 12),
+          color: AppColors.subtleFill,
+          child: Text(
+            title,
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ),
+      );
+      gridCells.add(
+        Container(height: _sectionHeight, color: AppColors.subtleFill),
+      );
+    }
+
+    if (jobs.isNotEmpty) {
+      addSection('案件・予約 (${jobs.length})');
+      for (final job in jobs) {
+        labelCells.add(
+          _GanttJobLabel(job: job, height: _rowHeight, colors: colors),
+        );
+        gridCells.add(
+          SizedBox(
+            height: _rowHeight,
+            width: gridWidth,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                _buildJobBar(context, job, x, fill: const [_ganttJobRowColor]),
+                ..._buildWorkStrips(job, x, color: _ganttJobRowColor),
+                // 移動は行の下端の帯に、案件のバーより手前に描く
+                // （現場にいるあいだに倉庫へ戻る移動もバーに隠れないように）。
+                for (final leg
+                    in travel?.legsForJob(job) ?? const <TravelLeg>[])
+                  ?_buildTravelSegment(leg, x, color: _ganttJobRowColor),
+              ],
+            ),
+          ),
+        );
+      }
+    }
+
+    // 車ごとの行。その車を使う案件を並べ、同じ車の予定が重なっていないかを見られるようにする。
+    {
+      final vehicles = [
+        for (final v in knownVehicles)
+          if (jobs.any((j) => j.vehicles.contains(v))) v,
+      ];
+      if (vehicles.isNotEmpty) {
+        addSection('車 (${vehicles.length})');
+        for (final vehicle in vehicles) {
+          labelCells.add(
+            _GanttVehicleLabel(
+              vehicle: vehicle,
+              color: colors.vehicle(vehicle),
+              height: _rowHeight,
+            ),
+          );
+          gridCells.add(
+            SizedBox(
+              height: _rowHeight,
+              width: gridWidth,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  // 現場にいるあいだ（着いてから出るまで）を車の色で塗る。
+                  for (final stay
+                      in travel?.siteStays(vehicle) ??
+                          const <({int from, int to, ScheduleJob job})>[])
+                    ?_buildSiteStay(
+                      context,
+                      stay,
+                      x,
+                      color: colors.vehicle(vehicle),
+                    ),
+                  for (final job in jobs.where(
+                    (j) => j.vehicles.contains(vehicle),
+                  ))
+                    _buildJobBar(
+                      context,
+                      job,
+                      x,
+                      fill: [colors.vehicle(vehicle)],
+                      captionOverride: job.title,
+                    ),
+                  // 倉庫にいるあいだは、案件のバーの上をグレーにする。
+                  for (final job in jobs.where(
+                    (j) => j.vehicles.contains(vehicle),
+                  ))
+                    for (final stay
+                        in travel?.depotStays(vehicle) ??
+                            const <({int from, int to})>[])
+                      ?_buildDepotShade(job, stay, x),
+                  for (final job in jobs.where(
+                    (j) => j.vehicles.contains(vehicle),
+                  ))
+                    ..._buildWorkStrips(job, x, color: colors.vehicle(vehicle)),
+                  for (final leg
+                      in travel?.legsForVehicle(vehicle) ?? const <TravelLeg>[])
+                    ?_buildTravelSegment(
+                      leg,
+                      x,
+                      color: colors.vehicle(vehicle),
+                    ),
+                  for (final hop in travel?.hops ?? const <TravelHop>[])
+                    if (hop.vehicle == vehicle) ?_buildDepotWait(hop, x),
+                ],
+              ),
+            ),
+          );
+        }
+      }
+    }
+
+    // 「スタッフ欄へ」ボタンで飛ぶ位置（上の時刻の見出し＋ここまでの行の高さ）。
+    final sectionCount = labelCells.whereType<Container>().length;
+    final staffSectionTop =
+        _headerHeight +
+        sectionCount * _sectionHeight +
+        (labelCells.length - sectionCount) * _rowHeight;
+    addSection('スタッフ (${schedule.staff.length})');
+    for (final staff in schedule.staff) {
+      final staffJobs = jobs
+          .where((j) => j.staff.contains(staff.name))
+          .toList(growable: false);
+      labelCells.add(_GanttStaffLabel(staff: staff, height: _rowHeight));
+      gridCells.add(
+        SizedBox(
+          height: _rowHeight,
+          width: gridWidth,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              ..._buildShiftBar(staff, x, rangeStart, rangeEnd),
+              for (final u in staff.unavailable)
+                _buildUnavailable(u, x, rangeStart, rangeEnd),
+              for (final job in staffJobs)
+                _buildStaffJobSegment(context, job, x),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final grid = SizedBox(
+      width: gridWidth,
+      child: Stack(
+        children: [
+          // 1時間ごとの縦線。
+          Positioned.fill(
+            child: CustomPaint(
+              painter: _HourGridPainter(
+                hours: endHour - startHour,
+                hourWidth: _hourWidth,
+                top: _headerHeight,
+              ),
+            ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                height: _headerHeight,
+                child: Stack(
+                  children: [
+                    for (var h = startHour; h <= endHour; h++)
+                      Positioned(
+                        left: (h - startHour) * _hourWidth + 4,
+                        top: 6,
+                        child: Text(
+                          '$h',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              ...gridCells,
+            ],
+          ),
+          if (showNow)
+            Positioned(
+              left: x(nowMinutes) - 1,
+              top: 0,
+              bottom: 0,
+              child: Container(width: 2, color: AppColors.danger),
+            ),
+        ],
+      ),
+    );
+
+    // 今日なら現在時刻あたり、それ以外は最初の出勤・案件あたりから表示する。
+    final firstPoint = points.isEmpty ? rangeStart : points.reduce(math.min);
+    final focus = showNow ? nowMinutes - 120 : firstPoint - 30;
+    final initialOffset = math.max(0.0, x(focus));
+
+    return Column(
+      children: [
+        _GanttLegend(
+          schedule: schedule,
+          colors: colors,
+          hasTravel: travelTimings.isNotEmpty,
+        ),
+        Expanded(
+          child: _GanttVerticalScroll(
+            key: ValueKey(schedule.date),
+            staffSectionTop: staffSectionTop,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: _labelWidth,
+                  child: Column(
+                    children: [
+                      const SizedBox(height: _headerHeight),
+                      ...labelCells,
+                    ],
+                  ),
+                ),
+                const VerticalDivider(width: 1),
+                Expanded(
+                  child: _InitialOffsetHorizontalScroll(
+                    // 日付が変わったら初期位置を合わせ直す。
+                    key: ValueKey(schedule.date),
+                    initialOffset: initialOffset,
+                    child: grid,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// 移動の区間（出発から到着まで）。移動時間が分かっていなければ null。
+  Widget? _buildTravelSegment(
+    TravelLeg leg,
+    double Function(int) x, {
+    required Color color,
+  }) {
+    final plan = travel;
+    final timing = plan?.timingOf(leg);
+    final result = plan?.results[leg];
+    if (plan == null || timing == null || result == null) return null;
+    final left = x(timing.depart);
+    final width = math.max(x(timing.arrive) - left, 4.0);
+    final warn = !timing.fits;
+    final lineColor = warn ? AppColors.danger : color;
+    return Positioned(
+      left: left,
+      width: width,
+      bottom: 0,
+      height: 9,
+      child: Tooltip(
+        message:
+            '${plan.placeName(leg.fromId)} → ${plan.placeName(leg.toId)}\n'
+            '${_formatTravelDuration(result)}'
+            '（${formatMinutes(timing.depart)}発 ${formatMinutes(timing.arrive)}着）'
+            '${warn ? '\n前の予定から間に合いません' : ''}',
+        child: Container(
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            // バーの上に重なるので、透けない色にする。
+            color: Color.alphaBlend(
+              lineColor.withValues(alpha: warn ? 0.18 : 0.14),
+              AppColors.surface,
+            ),
+            borderRadius: BorderRadius.circular(4),
+            border: Border.all(
+              color: lineColor.withValues(alpha: warn ? 0.9 : 0.55),
+              width: warn ? 1.5 : 1,
+            ),
+          ),
+          child: Text(
+            // 短い区間では単位を省いて数字だけにする。
+            width >= 32
+                ? '${warn ? '⚠' : '→'}${result.minutes}分'
+                : '${warn ? '⚠' : ''}${result.minutes}',
+            maxLines: 1,
+            softWrap: false,
+            overflow: TextOverflow.clip,
+            style: TextStyle(
+              fontSize: 8,
+              height: 1,
+              fontWeight: FontWeight.w700,
+              color: Color.lerp(lineColor, AppColors.textPrimary, 0.2),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// 設営・撤収の時間の帯（行の上端）。
+  List<Widget> _buildWorkStrips(
+    ScheduleJob job,
+    double Function(int) x, {
+    required Color color,
+  }) {
+    final plan = travel;
+    if (plan == null ||
+        job.isCancelled ||
+        job.source != ScheduleJobSource.transport) {
+      return const [];
+    }
+    return [
+      for (final m in job.milestones)
+        if (m.time.sortKey != null && stopWorkOf(m.label) != StopWork.none)
+          () {
+            final work = stopWorkOf(m.label);
+            final minutes = plan.workMinutesOf(job, work);
+            final start = m.time.sortKey!;
+            final left = x(start);
+            final width = math.max(x(start + minutes) - left, 4.0);
+            final label = '${work == StopWork.setup ? '設営' : '撤収'}$minutes分';
+            return Positioned(
+              left: left,
+              width: width,
+              top: 0,
+              height: 8,
+              child: Tooltip(
+                message:
+                    '$label（${formatMinutes(start)}〜${formatMinutes(start + minutes)}）',
+                child: Container(
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: Color.alphaBlend(
+                      color.withValues(alpha: 0.25),
+                      AppColors.surface,
+                    ),
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                  child: Text(
+                    width >= 40 ? label : '',
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.clip,
+                    style: TextStyle(
+                      fontSize: 7,
+                      height: 1,
+                      color: Color.lerp(color, AppColors.textPrimary, 0.3),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }(),
+    ];
+  }
+
+  /// 車が現場にいる時間の帯。押すと案件の詳細を開く。
+  Widget? _buildSiteStay(
+    BuildContext context,
+    ({int from, int to, ScheduleJob job}) stay,
+    double Function(int) x, {
+    required Color color,
+  }) {
+    final left = x(stay.from);
+    final width = x(stay.to) - left;
+    if (width <= 0) return null;
+    return Positioned(
+      left: left,
+      width: width,
+      top: 8,
+      bottom: 8,
+      child: GestureDetector(
+        onTap: () => _showJobDetailSheet(context, stay.job, colors),
+        child: Tooltip(
+          message:
+              '現場にいる ${formatMinutes(stay.from)}〜${formatMinutes(stay.to)}',
+          child: Container(
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.45),
+              borderRadius: BorderRadius.circular(6),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// 案件のバーのうち、車が倉庫にいる時間の部分をグレーで覆う。
+  Widget? _buildDepotShade(
+    ScheduleJob job,
+    ({int from, int to}) stay,
+    double Function(int) x,
+  ) {
+    final span = job.span;
+    if (span == null || span.start == null || span.end == null) return null;
+    final from = math.max(stay.from, span.start!);
+    final to = math.min(stay.to, span.end!);
+    if (to <= from) return null;
+    final left = x(from);
+    final width = x(to) - left;
+    if (width <= 0) return null;
+    return Positioned(
+      left: left,
+      width: width,
+      top: 8,
+      bottom: 8,
+      // 下のバーを押せるよう、タップは通す。
+      child: IgnorePointer(
+        child: Container(
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: Color.alphaBlend(
+              AppColors.textSecondary.withValues(alpha: 0.35),
+              AppColors.surface,
+            ),
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child: Text(
+            width >= 40 ? '倉庫' : '',
+            maxLines: 1,
+            softWrap: false,
+            overflow: TextOverflow.clip,
+            style: const TextStyle(
+              fontSize: 11,
+              height: 1,
+              color: Colors.white,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// 倉庫に戻っているあいだ（倉庫に着いてから次へ出るまで）の帯。
+  Widget? _buildDepotWait(TravelHop hop, double Function(int) x) {
+    final plan = travel;
+    final wait = plan?.depotWait(hop);
+    if (plan == null || wait == null || wait.slack <= 0) return null;
+    final left = x(wait.arrive);
+    final width = x(wait.depart) - left;
+    if (width <= 0) return null;
+    final label =
+        '${plan.placeName(depotPlaceId)} ${_formatDurationMinutes(wait.slack)}';
+    return Positioned(
+      left: left,
+      width: width,
+      bottom: 0,
+      height: 9,
+      child: Tooltip(
+        message:
+            '${_formatDepotSlack(wait.slack)}\n'
+            '${formatMinutes(wait.arrive)}着 → ${formatMinutes(wait.depart)}発',
+        child: Container(
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: AppColors.subtleFill,
+            borderRadius: BorderRadius.circular(4),
+            border: Border.all(color: AppColors.dividerGrey),
+          ),
+          child: Text(
+            width >= 60 ? label : '',
+            maxLines: 1,
+            softWrap: false,
+            overflow: TextOverflow.clip,
+            style: const TextStyle(
+              fontSize: 8,
+              height: 1,
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildJobBar(
+    BuildContext context,
+    ScheduleJob job,
+    double Function(int) x, {
+    List<Color>? fill,
+    String? captionOverride,
+  }) {
+    final span = job.span!;
+    final barColors = fill ?? colors.forJob(job);
+    final opacity = job.isTentative ? 0.45 : 1.0;
+    final left = x(span.start!);
+    final isPoint = span.start == span.end;
+    final width = isPoint ? 0.0 : x(span.end!) - left;
+    final caption =
+        captionOverride ??
+        job.milestones
+            .map(
+              (m) => '${m.label.isEmpty ? '' : m.label}${_formatSpan(m.time)}',
+            )
+            .join(' → ');
+
+    if (isPoint) {
+      return Positioned(
+        left: left - 7,
+        top: 0,
+        bottom: 0,
+        child: GestureDetector(
+          onTap: () => _showJobDetailSheet(context, job, colors),
+          child: Row(
+            children: [
+              Container(
+                width: 14,
+                height: 14,
+                decoration: BoxDecoration(
+                  gradient: _stripes(barColors, opacity: opacity),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 2),
+                ),
+              ),
+              const SizedBox(width: 4),
+              // 車の行などでバーと重なっても読めるよう、下地を敷く。
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                decoration: BoxDecoration(
+                  color: AppColors.surface.withValues(alpha: 0.9),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Text(
+                  caption,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: Color.lerp(
+                      barColors.first,
+                      AppColors.textPrimary,
+                      0.25,
+                    )!.withValues(alpha: opacity),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Positioned(
+      left: left,
+      top: 8,
+      bottom: 8,
+      width: math.max(width, 6),
+      child: GestureDetector(
+        onTap: () => _showJobDetailSheet(context, job, colors),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          alignment: Alignment.centerLeft,
+          decoration: BoxDecoration(
+            gradient: _stripes(barColors, opacity: 0.85 * opacity),
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child: Text(
+            caption,
+            maxLines: 1,
+            overflow: TextOverflow.clip,
+            softWrap: false,
+            style: const TextStyle(
+              fontSize: 11,
+              color: Colors.white,
+              fontWeight: FontWeight.w600,
+              shadows: [Shadow(color: Color(0x66000000), blurRadius: 2)],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _buildShiftBar(
+    StaffShift staff,
+    double Function(int) x,
+    int rangeStart,
+    int rangeEnd,
+  ) {
+    const fill = Color(0xFFF5E3DA);
+    const border = AppColors.brandOrange;
+    final start = staff.time.start;
+    final end = staff.time.end;
+
+    if (start == null && end == null) {
+      // 出勤だけ決まっていて時間が書かれていない。
+      return [
+        Positioned(
+          left: 4,
+          right: 4,
+          top: 10,
+          bottom: 10,
+          child: Container(
+            decoration: BoxDecoration(
+              color: AppColors.subtleFill,
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(color: AppColors.dividerGrey),
+            ),
+          ),
+        ),
+      ];
+    }
+
+    final from = start ?? rangeStart;
+    final to = end ?? math.max(_defaultShiftEnd, from + 120);
+    final left = x(from);
+    final width = math.max(x(to) - left, 8.0);
+    // 終わり（始まり）が書かれていない側は、フェードさせて未定であることを示す。
+    final gradient = LinearGradient(
+      colors: [
+        start == null ? fill.withValues(alpha: 0) : fill,
+        end == null ? fill.withValues(alpha: 0) : fill,
+      ],
+      stops: [start == null ? 0.0 : 0.6, end == null ? 1.0 : 0.6],
+    );
+    return [
+      Positioned(
+        left: left,
+        width: width,
+        top: 6,
+        bottom: 6,
+        child: Container(
+          decoration: BoxDecoration(
+            gradient: gradient,
+            borderRadius: BorderRadius.circular(6),
+            border: Border(
+              left: start == null
+                  ? BorderSide.none
+                  : const BorderSide(color: border, width: 3),
+              right: end == null
+                  ? BorderSide.none
+                  : const BorderSide(color: border, width: 3),
+            ),
+          ),
+          padding: const EdgeInsets.only(left: 6, top: 2),
+          alignment: Alignment.topLeft,
+          child: Text(
+            _formatSpan(staff.time),
+            style: const TextStyle(
+              fontSize: 10,
+              color: AppColors.brandOrangeDark,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ),
+    ];
+  }
+
+  Widget _buildUnavailable(
+    TimeSpan span,
+    double Function(int) x,
+    int rangeStart,
+    int rangeEnd,
+  ) {
+    final left = x(span.start ?? rangeStart);
+    final right = x(span.end ?? rangeEnd);
+    return Positioned(
+      left: left,
+      width: math.max(right - left, 8),
+      top: 6,
+      bottom: 6,
+      child: Container(
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: AppColors.dangerBackground.withValues(alpha: 0.9),
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: AppColors.danger.withValues(alpha: 0.5)),
+        ),
+        child: const Text(
+          '×',
+          style: TextStyle(
+            color: AppColors.danger,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStaffJobSegment(
+    BuildContext context,
+    ScheduleJob job,
+    double Function(int) x,
+  ) {
+    final span = job.span!;
+    final segmentColors = colors.forJob(job);
+    final left = x(span.start!);
+    final isPoint = span.start == span.end;
+    return Positioned(
+      left: isPoint ? left - 5 : left,
+      width: isPoint ? 10 : math.max(x(span.end!) - left, 6),
+      bottom: 6,
+      height: isPoint ? 10 : 14,
+      child: GestureDetector(
+        onTap: () => _showJobDetailSheet(context, job, colors),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          decoration: BoxDecoration(
+            gradient: _stripes(
+              segmentColors,
+              opacity: job.isTentative ? 0.45 : 1,
+            ),
+            borderRadius: BorderRadius.circular(isPoint ? 5 : 4),
+            // 点の予定がバーと重なっても見分けられるよう縁取りする。
+            border: isPoint
+                ? Border.all(color: Colors.white, width: 1.5)
+                : null,
+          ),
+          child: isPoint
+              ? null
+              : Text(
+                  job.title,
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.clip,
+                  style: const TextStyle(fontSize: 9, color: Colors.white),
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+/// ガントの縦スクロール。スタッフ欄が見えていないときは「スタッフ欄へ」ボタンを出す。
+class _GanttVerticalScroll extends StatefulWidget {
+  final double staffSectionTop;
+  final Widget child;
+
+  const _GanttVerticalScroll({
+    super.key,
+    required this.staffSectionTop,
+    required this.child,
+  });
+
+  @override
+  State<_GanttVerticalScroll> createState() => _GanttVerticalScrollState();
+}
+
+class _GanttVerticalScrollState extends State<_GanttVerticalScroll> {
+  final ScrollController _controller = ScrollController();
+  bool _staffVisible = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.addListener(_update);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _update());
+  }
+
+  @override
+  void didUpdateWidget(covariant _GanttVerticalScroll oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _update());
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _update() {
+    if (!mounted || !_controller.hasClients) return;
+    final position = _controller.position;
+    final top = widget.staffSectionTop;
+    // スタッフ欄の見出しが画面の中に見えていれば、ボタンはいらない。
+    final visible =
+        top >= position.pixels &&
+        top + _DayScheduleGanttView._sectionHeight <=
+            position.pixels + position.viewportDimension;
+    if (visible != _staffVisible) setState(() => _staffVisible = visible);
+  }
+
+  void _jumpToStaff() {
+    if (!_controller.hasClients) return;
+    final target = math.min(
+      widget.staffSectionTop,
+      _controller.position.maxScrollExtent,
+    );
+    _controller.animateTo(
+      target,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOut,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return NotificationListener<ScrollMetricsNotification>(
+      onNotification: (_) {
+        _update();
+        return false;
+      },
+      child: Stack(
+        children: [
+          SingleChildScrollView(controller: _controller, child: widget.child),
+          if (!_staffVisible)
+            Positioned(
+              right: 16,
+              bottom: 16,
+              child: FloatingActionButton.extended(
+                heroTag: null,
+                onPressed: _jumpToStaff,
+                icon: const Icon(Icons.people_alt_outlined),
+                label: const Text('スタッフ欄へ'),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _InitialOffsetHorizontalScroll extends StatefulWidget {
+  final double initialOffset;
+  final Widget child;
+
+  const _InitialOffsetHorizontalScroll({
+    super.key,
+    required this.initialOffset,
+    required this.child,
+  });
+
+  @override
+  State<_InitialOffsetHorizontalScroll> createState() =>
+      _InitialOffsetHorizontalScrollState();
+}
+
+class _InitialOffsetHorizontalScrollState
+    extends State<_InitialOffsetHorizontalScroll> {
+  late final ScrollController _controller = ScrollController(
+    initialScrollOffset: widget.initialOffset,
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      controller: _controller,
+      child: widget.child,
+    );
+  }
+}
+
+class _GanttJobLabel extends StatelessWidget {
+  final ScheduleJob job;
+  final double height;
+  final _ScheduleColors colors;
+
+  const _GanttJobLabel({
+    required this.job,
+    required this.height,
+    required this.colors,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    // 案件名だけを出す（担当者・車は下のスタッフ・車の行で見る）。
+    return InkWell(
+      onTap: () => _showJobDetailSheet(context, job, colors),
+      child: Container(
+        height: height,
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        alignment: Alignment.centerLeft,
+        decoration: const BoxDecoration(
+          border: Border(
+            bottom: BorderSide(color: AppColors.dividerGrey, width: 0.5),
+          ),
+        ),
+        child: Text(
+          '${job.isTentative ? '[仮] ' : ''}${job.title}',
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 11, height: 1.2),
+        ),
+      ),
+    );
+  }
+}
+
+class _GanttVehicleLabel extends StatelessWidget {
+  final String vehicle;
+  final Color color;
+  final double height;
+
+  const _GanttVehicleLabel({
+    required this.vehicle,
+    required this.color,
+    required this.height,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final plan = _TravelScope.maybeOf(context);
+    return InkWell(
+      // 押すと、その車の一日（倉庫→現場→…→倉庫）を開く。
+      onTap: plan == null
+          ? null
+          : () => _showVehicleDaySheet(context, plan, vehicle),
+      child: Container(
+        height: height,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        alignment: Alignment.centerLeft,
+        decoration: const BoxDecoration(
+          border: Border(
+            bottom: BorderSide(color: AppColors.dividerGrey, width: 0.5),
+          ),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.local_shipping_outlined, size: 16, color: color),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    vehicle,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: color,
+                    ),
+                  ),
+                  if (plan != null)
+                    const Text(
+                      '一日を編集 ›',
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontSize: 9,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _GanttStaffLabel extends StatelessWidget {
+  final StaffShift staff;
+  final double height;
+
+  const _GanttStaffLabel({required this.staff, required this.height});
+
+  @override
+  Widget build(BuildContext context) {
+    final sub = [
+      if (staff.time.isEmpty) '時間未記入',
+      ...staff.roles,
+      ...staff.notes,
+    ].join(' ');
+    return Container(
+      height: height,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      alignment: Alignment.centerLeft,
+      decoration: const BoxDecoration(
+        border: Border(
+          bottom: BorderSide(color: AppColors.dividerGrey, width: 0.5),
+        ),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            staff.name,
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+          ),
+          if (sub.isNotEmpty)
+            Text(
+              sub,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 10,
+                color: AppColors.textSecondary,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _GanttLegend extends StatelessWidget {
+  final DaySchedule schedule;
+  final _ScheduleColors colors;
+  final bool hasTravel;
+
+  const _GanttLegend({
+    required this.schedule,
+    required this.colors,
+    this.hasTravel = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final offStaff = schedule.offStaff;
+    final vehicles = [
+      for (final v in knownVehicles)
+        if (schedule.jobs.any((j) => !j.isCancelled && j.vehicles.contains(v)))
+          v,
+    ];
+
+    Widget swatch(Color color, String label) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 12,
+          height: 12,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(3),
+          ),
+        ),
+        const SizedBox(width: 4),
+        Text(label, style: const TextStyle(fontSize: 11)),
+      ],
+    );
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: AppColors.dividerGrey)),
+      ),
+      child: Wrap(
+        spacing: 12,
+        runSpacing: 4,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          for (final v in vehicles) swatch(colors.vehicle(v), v),
+          swatch(_noVehicleColor, '車未記入'),
+          if (hasTravel)
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 18,
+                  height: 10,
+                  decoration: BoxDecoration(
+                    color: AppColors.textSecondary.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(3),
+                    border: Border.all(
+                      color: AppColors.textSecondary.withValues(alpha: 0.55),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                const Text('移動', style: TextStyle(fontSize: 11)),
+              ],
+            ),
+          swatch(const Color(0xFFF5E3DA), '出勤'),
+          swatch(AppColors.dangerBackground, '不可(×)'),
+          if (offStaff.isNotEmpty)
+            Text(
+              '休み: ${offStaff.join('・')}',
+              style: const TextStyle(
+                fontSize: 11,
+                color: AppColors.textSecondary,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HourGridPainter extends CustomPainter {
+  final int hours;
+  final double hourWidth;
+  final double top;
+
+  const _HourGridPainter({
+    required this.hours,
+    required this.hourWidth,
+    required this.top,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final hourPaint = Paint()
+      ..color = AppColors.dividerGrey
+      ..strokeWidth = 1;
+    final halfPaint = Paint()
+      ..color = AppColors.dividerGrey.withValues(alpha: 0.45)
+      ..strokeWidth = 1;
+    for (var i = 0; i <= hours; i++) {
+      final dx = i * hourWidth;
+      canvas.drawLine(Offset(dx, 0), Offset(dx, size.height), hourPaint);
+      if (i < hours) {
+        final half = dx + hourWidth / 2;
+        canvas.drawLine(
+          Offset(half, top),
+          Offset(half, size.height),
+          halfPaint,
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _HourGridPainter oldDelegate) =>
+      oldDelegate.hours != hours ||
+      oldDelegate.hourWidth != hourWidth ||
+      oldDelegate.top != top;
 }
 
 // ---------------------------------------------------------------------------
