@@ -1112,6 +1112,28 @@ class _DayScheduleGanttView extends StatelessWidget {
       );
     }
 
+    // 設営・撤収の帯（同じ高さで重ねて描く）と文字が重ならないよう、
+    // 先頭・末尾にかかる帯の分だけ、文字はその内側に寄せる。
+    var textStart = span.start!;
+    var textEnd = span.end!;
+    final plan = travel;
+    if (plan != null && !job.isCancelled) {
+      for (final m in job.milestones) {
+        final work = stopWorkOf(m.label);
+        if (m.time.sortKey == null || work == StopWork.none) continue;
+        final start = m.time.sortKey!;
+        final end = start + plan.workMinutesOf(job, work);
+        if (start <= textStart) textStart = math.max(textStart, end);
+        if (end >= textEnd) textEnd = math.min(textEnd, start);
+      }
+    }
+    if (textEnd < textStart) {
+      textStart = span.start!;
+      textEnd = span.end!;
+    }
+    final textLeft = x(textStart) - left;
+    final textWidth = math.max(x(textEnd) - x(textStart), 0.0);
+
     return Positioned(
       left: left,
       top: _infoStripHeight,
@@ -1119,25 +1141,43 @@ class _DayScheduleGanttView extends StatelessWidget {
       width: math.max(width, 6),
       child: GestureDetector(
         onTap: () => _showJobDetailSheet(context, job, colors),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 6),
-          alignment: Alignment.centerLeft,
-          decoration: BoxDecoration(
-            gradient: _stripes(barColors, opacity: 0.85 * opacity),
-            borderRadius: BorderRadius.circular(6),
-          ),
-          child: Text(
-            caption,
-            maxLines: 1,
-            overflow: TextOverflow.clip,
-            softWrap: false,
-            style: const TextStyle(
-              fontSize: 11,
-              color: Colors.white,
-              fontWeight: FontWeight.w600,
-              shadows: [Shadow(color: Color(0x66000000), blurRadius: 2)],
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: _stripes(barColors, opacity: 0.85 * opacity),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+              ),
             ),
-          ),
+            Positioned(
+              left: textLeft,
+              width: textWidth,
+              top: 0,
+              bottom: 0,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    caption,
+                    maxLines: 1,
+                    overflow: TextOverflow.clip,
+                    softWrap: false,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
+                      shadows: [
+                        Shadow(color: Color(0x66000000), blurRadius: 2),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
