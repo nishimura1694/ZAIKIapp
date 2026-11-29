@@ -54,8 +54,38 @@ enum VenueMatchSource {
   /// 同じ日の予約のお客様名から。
   booking,
 
+  /// まだ予約になっていない、見積の納品先から。
+  estimate,
+
   /// 会場マスタの会場名から。
   venueName,
+}
+
+/// 見積（まだ予約になっていない案件）のうち、照合に使う項目。
+class EstimateRef {
+  /// 呼び出し側で決める一意なID（会場マスタのIDと重ならないようにする）。
+  final String id;
+  final String folder;
+
+  /// ISO形式（`2026-12-05` 等）。日付が読めない見積は呼び出し側で除く。
+  final String? deliveryDate;
+
+  /// 納品先（会場名として使う）。
+  final String? deliveryAddress;
+
+  /// 納品先の詳細住所。
+  final String? deliveryAddressDetail;
+
+  const EstimateRef({
+    required this.id,
+    required this.folder,
+    this.deliveryDate,
+    this.deliveryAddress,
+    this.deliveryAddressDetail,
+  });
+
+  DateTime? get parsedDeliveryDate =>
+      deliveryDate == null ? null : DateTime.tryParse(deliveryDate!);
 }
 
 class VenueMatch {
@@ -184,15 +214,46 @@ BookingRef? findJobBooking({
   return best;
 }
 
+/// 案件に書かれたお客様名から、その日に納品する見積案件を探す
+/// （まだ予約になっていない、納品先が書かれているものだけ）。
+EstimateRef? findJobEstimate({
+  required ScheduleJob job,
+  required DateTime date,
+  required Iterable<EstimateRef> estimates,
+}) {
+  final text = venueMatchKey([job.title, ...job.details].join(' '));
+  if (text.isEmpty) return null;
+  final day = DateTime(date.year, date.month, date.day);
+  EstimateRef? best;
+  var bestScore = 0;
+  for (final e in estimates) {
+    if ((e.deliveryAddress ?? '').trim().isEmpty) continue;
+    if (e.parsedDeliveryDate != day) continue;
+    final core = venueMatchKey(customerCoreName(e.folder));
+    if (core.length < 2 || !text.contains(core)) continue;
+    final score = core.length;
+    if (score > bestScore) {
+      best = e;
+      bestScore = score;
+    }
+  }
+  return best;
+}
+
 /// 案件の現場（会場）を探す。
 ///
 /// 1. その日にかかる予約のお客様名が案件に書かれていれば、その予約の会場。
-/// 2. 会場マスタの会場名が案件に書かれていれば、いちばん長く一致した会場。
+/// 2. その日に納品する見積のお客様名が案件に書かれていれば、その見積の納品先
+///    （会場マスタにまだなければ呼び出し側で用意してもらい、[resolvedEstimateVenueIds]
+///    で渡してもらう。用意できるまでは、この案件はいったん見つからない扱いにする）。
+/// 3. 会場マスタの会場名が案件に書かれていれば、いちばん長く一致した会場。
 VenueMatch? matchJobVenue({
   required ScheduleJob job,
   required DateTime date,
   required Iterable<BookingRef> bookings,
   required Map<String, VenuePlace> venues,
+  Iterable<EstimateRef> estimates = const [],
+  Map<String, String> resolvedEstimateVenueIds = const {},
 }) {
   final text = venueMatchKey([job.title, ...job.details].join(' '));
   if (text.isEmpty) return null;
@@ -209,6 +270,25 @@ VenueMatch? matchJobVenue({
       venueName: venues[bestBooking.venueId]?.name ?? bestBooking.venueName,
       source: VenueMatchSource.booking,
     );
+  }
+
+  final bestEstimate = findJobEstimate(
+    job: job,
+    date: date,
+    estimates: estimates,
+  );
+  if (bestEstimate != null) {
+    final venueId = resolvedEstimateVenueIds[bestEstimate.id];
+    if (venueId != null) {
+      return VenueMatch(
+        venueId: venueId,
+        venueName:
+            venues[venueId]?.name ?? bestEstimate.deliveryAddress!.trim(),
+        source: VenueMatchSource.estimate,
+      );
+    }
+    // 見積は見つかったが、会場マスタの用意がまだ（呼び出し側で進行中）。
+    return null;
   }
 
   VenuePlace? bestVenue;

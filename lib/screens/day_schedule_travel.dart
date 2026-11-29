@@ -41,6 +41,32 @@ Future<Map<String, VenuePlace>> _loadScheduleVenues({bool refresh = false}) {
   return _scheduleVenuesFuture!;
 }
 
+Future<List<EstimateRef>>? _scheduleEstimatesFuture;
+
+/// まだ予約になっていない見積案件を読む。画面を開いている間は使い回す。
+Future<List<EstimateRef>> _loadScheduleEstimates({bool refresh = false}) {
+  if (refresh || _scheduleEstimatesFuture == null) {
+    _scheduleEstimatesFuture = _loadBundledEstimateJobsFromIndex().then(
+      (jobs) => [
+        for (final job in jobs)
+          if ((job.deliveryAddress ?? '').trim().isNotEmpty)
+            EstimateRef(
+              id: 'estimate:${_estimateJobId(job)}',
+              folder: job.folder,
+              deliveryDate: job.deliveryDate,
+              deliveryAddress: job.deliveryAddress,
+              deliveryAddressDetail: job.deliveryAddressDetail,
+            ),
+      ],
+    );
+    _scheduleEstimatesFuture!.catchError((_) {
+      _scheduleEstimatesFuture = null;
+      return <EstimateRef>[];
+    });
+  }
+  return _scheduleEstimatesFuture!;
+}
+
 String _bookingDateKey(DateTime date) => DateFormat('yyyy/MM/dd').format(date);
 
 String _scheduleDayKey(DateTime date) => DateFormat('yyyyMMdd').format(date);
@@ -485,8 +511,13 @@ class _DayScheduleTravelHostState extends State<_DayScheduleTravelHost> {
 
   Map<String, VenuePlace>? _venues;
   List<BookingRef>? _bookings;
+  List<EstimateRef>? _estimates;
   Map<String, VenueMatch> _links = const {};
   bool _linksLoaded = false;
+
+  /// 見積案件ID → 用意した会場マスタのID（まだ予約になっていない案件の現場）。
+  final Map<String, String> _estimateVenueIds = {};
+  final Set<String> _estimateVenueResolving = {};
 
   /// あいだのキー → 手で選んだ動き方。
   Map<String, HopMode> _hopChoices = const {};
@@ -679,6 +710,11 @@ class _DayScheduleTravelHostState extends State<_DayScheduleTravelHost> {
       setState(() => _bookings = bookings);
       _scheduleRouteRequests();
     }, onError: _onLoadError);
+    _loadScheduleEstimates().then((estimates) {
+      if (!mounted) return;
+      setState(() => _estimates = estimates);
+      _scheduleRouteRequests();
+    }, onError: _onLoadError);
   }
 
   void _onLoadError(Object error) {
@@ -690,6 +726,7 @@ class _DayScheduleTravelHostState extends State<_DayScheduleTravelHost> {
   bool get _baseReady =>
       _venues != null &&
       _bookings != null &&
+      _estimates != null &&
       _linksLoaded &&
       _hopChoicesLoaded &&
       _jobWorkLoaded &&
@@ -698,6 +735,7 @@ class _DayScheduleTravelHostState extends State<_DayScheduleTravelHost> {
 
   Map<ScheduleJob, VenueMatch> _matchJobs() {
     final venues = _venues ?? const <String, VenuePlace>{};
+    final estimates = _estimates ?? const <EstimateRef>[];
     final matches = <ScheduleJob, VenueMatch>{};
     for (final job in _schedule.jobs) {
       if (job.source != ScheduleJobSource.transport) continue;
@@ -717,10 +755,50 @@ class _DayScheduleTravelHostState extends State<_DayScheduleTravelHost> {
             date: _date,
             bookings: _bookings ?? const [],
             venues: venues,
+            estimates: estimates,
+            resolvedEstimateVenueIds: _estimateVenueIds,
           );
-      if (match != null) matches[job] = match;
+      if (match != null) {
+        matches[job] = match;
+      } else if (manual == null) {
+        // 予約・会場名で見つからなければ、見積からも探す。まだ会場マスタに
+        // 用意できていなければ、ここで用意を始める（できたら再描画される）。
+        final estimate = findJobEstimate(
+          job: job,
+          date: _date,
+          estimates: estimates,
+        );
+        if (estimate != null) _ensureEstimateVenueResolved(estimate);
+      }
     }
     return matches;
+  }
+
+  /// 見積の納品先を、会場マスタの会場に結びつける（なければ用意する）。
+  ///
+  /// [_findOrCreateVenueByName] は同名の会場があればそれを使い、なければ
+  /// 名前と住所だけ入れて新規登録する（会場タブの見積一覧と同じ仕組み）。
+  Future<void> _ensureEstimateVenueResolved(EstimateRef estimate) async {
+    if (_estimateVenueIds.containsKey(estimate.id)) return;
+    if (!_estimateVenueResolving.add(estimate.id)) return;
+    try {
+      final venueName = (estimate.deliveryAddress ?? '').trim();
+      if (venueName.isEmpty) return;
+      final venueId = await _findOrCreateVenueByName(
+        venueName,
+        address: estimate.deliveryAddressDetail,
+      );
+      if (venueId == null || !mounted) return;
+      setState(() => _estimateVenueIds[estimate.id] = venueId);
+      final venues = await _loadScheduleVenues(refresh: true);
+      if (!mounted) return;
+      setState(() => _venues = venues);
+      _scheduleRouteRequests();
+    } catch (e) {
+      debugPrint('estimate venue resolve failed: $e');
+    } finally {
+      _estimateVenueResolving.remove(estimate.id);
+    }
   }
 
   String _requestKey(TravelLeg leg) =>
@@ -949,6 +1027,12 @@ class _DayScheduleTravelHostState extends State<_DayScheduleTravelHost> {
     if (_bookings == null) {
       _loadBookingsAround(_date).then((b) {
         if (mounted) setState(() => _bookings = b);
+        _scheduleRouteRequests();
+      }, onError: _onLoadError);
+    }
+    if (_estimates == null) {
+      _loadScheduleEstimates(refresh: true).then((e) {
+        if (mounted) setState(() => _estimates = e);
         _scheduleRouteRequests();
       }, onError: _onLoadError);
     }
@@ -1337,6 +1421,7 @@ class _JobTravelSectionBody extends StatelessWidget with _TravelSectionParts {
       _ when extra != null => 'アプリで足した立ち寄り',
       VenueMatchSource.manual => '手で選択',
       VenueMatchSource.booking => '予約から自動',
+      VenueMatchSource.estimate => '見積から自動',
       VenueMatchSource.venueName => '会場名から自動',
       null => '',
     };
