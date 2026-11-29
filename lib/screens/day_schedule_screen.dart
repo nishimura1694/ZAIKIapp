@@ -482,10 +482,17 @@ class _DayScheduleGanttView extends StatelessWidget {
   });
 
   static const double _labelWidth = 112;
-  static const double _hourWidth = 56;
-  static const double _rowHeight = 44;
+  static const double _hourWidth = 96;
+  static const double _rowHeight = 56;
   static const double _headerHeight = 28;
   static const double _sectionHeight = 28;
+
+  /// 移動・設営撤収の帯の高さ。案件のバーと同じ文字サイズで読めるようにする。
+  static const double _infoStripHeight = 14;
+
+  /// 移動・設営撤収の帯の最小幅。短い時間でも文字が隠れないように、
+  /// 実際の時間の幅より横に伸びることを許す。
+  static const double _infoStripMinWidth = 44;
 
   /// 終わりが書かれていない出勤を、どこまで描くか（営業終了の目安）。
   static const int _defaultShiftEnd = 19 * 60;
@@ -787,14 +794,14 @@ class _DayScheduleGanttView extends StatelessWidget {
     final result = plan?.results[leg];
     if (plan == null || timing == null || result == null) return null;
     final left = x(timing.depart);
-    final width = math.max(x(timing.arrive) - left, 4.0);
+    final width = math.max(x(timing.arrive) - left, _infoStripMinWidth);
     final warn = !timing.fits;
     final lineColor = warn ? AppColors.danger : color;
     return Positioned(
       left: left,
       width: width,
       bottom: 0,
-      height: 9,
+      height: _infoStripHeight,
       child: Tooltip(
         message:
             '${plan.placeName(leg.fromId)} → ${plan.placeName(leg.toId)}\n'
@@ -809,22 +816,19 @@ class _DayScheduleGanttView extends StatelessWidget {
               lineColor.withValues(alpha: warn ? 0.18 : 0.14),
               AppColors.surface,
             ),
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: BorderRadius.circular(6),
             border: Border.all(
               color: lineColor.withValues(alpha: warn ? 0.9 : 0.55),
               width: warn ? 1.5 : 1,
             ),
           ),
           child: Text(
-            // 短い区間では単位を省いて数字だけにする。
-            width >= 32
-                ? '${warn ? '⚠' : '→'}${result.minutes}分'
-                : '${warn ? '⚠' : ''}${result.minutes}',
+            '${warn ? '⚠' : '→'}${result.minutes}分',
             maxLines: 1,
             softWrap: false,
             overflow: TextOverflow.clip,
             style: TextStyle(
-              fontSize: 8,
+              fontSize: 11,
               height: 1,
               fontWeight: FontWeight.w700,
               color: Color.lerp(lineColor, AppColors.textPrimary, 0.2),
@@ -855,13 +859,16 @@ class _DayScheduleGanttView extends StatelessWidget {
             final minutes = plan.workMinutesOf(job, work);
             final start = m.time.sortKey!;
             final left = x(start);
-            final width = math.max(x(start + minutes) - left, 4.0);
+            final width = math.max(
+              x(start + minutes) - left,
+              _infoStripMinWidth,
+            );
             final label = '${work == StopWork.setup ? '設営' : '撤収'}$minutes分';
             return Positioned(
               left: left,
               width: width,
               top: 0,
-              height: 8,
+              height: _infoStripHeight,
               child: Tooltip(
                 message:
                     '$label（${formatMinutes(start)}〜${formatMinutes(start + minutes)}）',
@@ -872,16 +879,17 @@ class _DayScheduleGanttView extends StatelessWidget {
                       color.withValues(alpha: 0.25),
                       AppColors.surface,
                     ),
-                    borderRadius: BorderRadius.circular(3),
+                    borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
-                    width >= 40 ? label : '',
+                    label,
                     maxLines: 1,
                     softWrap: false,
                     overflow: TextOverflow.clip,
                     style: TextStyle(
-                      fontSize: 7,
+                      fontSize: 11,
                       height: 1,
+                      fontWeight: FontWeight.w600,
                       color: Color.lerp(color, AppColors.textPrimary, 0.3),
                     ),
                   ),
@@ -905,8 +913,8 @@ class _DayScheduleGanttView extends StatelessWidget {
     return Positioned(
       left: left,
       width: width,
-      top: 8,
-      bottom: 8,
+      top: _infoStripHeight,
+      bottom: _infoStripHeight,
       child: GestureDetector(
         onTap: () => _showJobDetailSheet(context, stay.job, colors),
         child: Tooltip(
@@ -940,8 +948,8 @@ class _DayScheduleGanttView extends StatelessWidget {
     return Positioned(
       left: left,
       width: width,
-      top: 8,
-      bottom: 8,
+      top: _infoStripHeight,
+      bottom: _infoStripHeight,
       // 下のバーを押せるよう、タップは通す。
       child: IgnorePointer(
         child: Container(
@@ -976,15 +984,14 @@ class _DayScheduleGanttView extends StatelessWidget {
     final wait = plan?.depotWait(hop);
     if (plan == null || wait == null || wait.slack <= 0) return null;
     final left = x(wait.arrive);
-    final width = x(wait.depart) - left;
-    if (width <= 0) return null;
+    final width = math.max(x(wait.depart) - left, _infoStripMinWidth * 1.5);
     final label =
         '${plan.placeName(depotPlaceId)} ${_formatDurationMinutes(wait.slack)}';
     return Positioned(
       left: left,
       width: width,
       bottom: 0,
-      height: 9,
+      height: _infoStripHeight,
       child: Tooltip(
         message:
             '${_formatDepotSlack(wait.slack)}\n'
@@ -993,17 +1000,18 @@ class _DayScheduleGanttView extends StatelessWidget {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: AppColors.subtleFill,
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: BorderRadius.circular(6),
             border: Border.all(color: AppColors.dividerGrey),
           ),
           child: Text(
-            width >= 60 ? label : '',
+            label,
             maxLines: 1,
             softWrap: false,
             overflow: TextOverflow.clip,
             style: const TextStyle(
-              fontSize: 8,
+              fontSize: 11,
               height: 1,
+              fontWeight: FontWeight.w600,
               color: AppColors.textSecondary,
             ),
           ),
@@ -1079,8 +1087,8 @@ class _DayScheduleGanttView extends StatelessWidget {
 
     return Positioned(
       left: left,
-      top: 8,
-      bottom: 8,
+      top: _infoStripHeight,
+      bottom: _infoStripHeight,
       width: math.max(width, 6),
       child: GestureDetector(
         onTap: () => _showJobDetailSheet(context, job, colors),
