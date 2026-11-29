@@ -454,6 +454,234 @@ Future<void> _openJobEstimate(
   );
 }
 
+// ---------------------------------------------------------------------------
+// 車両別：車ごとに一日の流れを横に並べたチェーン表示。
+// ---------------------------------------------------------------------------
+
+class _DayScheduleVehicleFlowView extends StatelessWidget {
+  final _DayTravelPlan travel;
+
+  const _DayScheduleVehicleFlowView({required this.travel});
+
+  @override
+  Widget build(BuildContext context) {
+    if (travel.groups.isEmpty) {
+      return const EmptyStateView(
+        message: '現場が分かる予定がありません',
+        icon: Icons.local_shipping_outlined,
+      );
+    }
+    return ListView.separated(
+      padding: const EdgeInsets.all(16),
+      itemCount: travel.groups.length,
+      separatorBuilder: (context, _) => const SizedBox(height: 24),
+      itemBuilder: (context, index) =>
+          _VehicleFlowLane(plan: travel, group: travel.groups[index]),
+    );
+  }
+}
+
+class _VehicleFlowLane extends StatelessWidget {
+  final _DayTravelPlan plan;
+  final TravelGroup group;
+
+  const _VehicleFlowLane({required this.plan, required this.group});
+
+  @override
+  Widget build(BuildContext context) {
+    final vehicle = group.vehicle;
+    final color = vehicle == null
+        ? _noVehicleColor
+        : (_vehicleColorMap[vehicle] ?? _noVehicleColor);
+    final label = vehicle ?? '車未記入: ${group.stops.first.job.title}';
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: vehicle == null
+          ? null
+          : () => _showVehicleDaySheet(context, plan, vehicle),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  vehicle == null
+                      ? Icons.person_outline
+                      : Icons.local_shipping_outlined,
+                  size: 18,
+                  color: color,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: TextStyle(fontWeight: FontWeight.w700, color: color),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                if (vehicle != null)
+                  const Icon(
+                    Icons.chevron_right,
+                    size: 18,
+                    color: AppColors.textSecondary,
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.only(right: 16),
+              child: Row(children: _buildChain(color)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _buildChain(Color color) {
+    final segments = <Widget>[];
+
+    void addTravel(TravelLeg leg) {
+      segments.add(_FlowPill.travel(minutes: plan.results[leg]?.minutes));
+    }
+
+    void addJob(TravelStop stop) {
+      final job = stop.job;
+      final extra = job is ExtraStopJob ? job.stop : null;
+      segments.add(
+        _FlowPill.job(
+          title: extra == null
+              ? job.title
+              : [
+                  extraStopLabel,
+                  extra.purpose,
+                ].where((s) => s.isNotEmpty).join('  '),
+          color: color,
+        ),
+      );
+      final work = stop.work;
+      if (extra == null && work != StopWork.none) {
+        final minutes = plan.workMinutesOf(job, work);
+        segments.add(
+          _FlowPill.work(
+            text:
+                '${work == StopWork.setup ? '設営' : '撤収'}'
+                '${_formatDurationMinutes(minutes)}',
+            color: color,
+          ),
+        );
+      }
+    }
+
+    addTravel(
+      plan.legs.firstWhere(
+        (l) =>
+            l.vehicle == group.vehicle &&
+            l.hop == null &&
+            l.from == null &&
+            l.to?.job == group.stops.first.job,
+        orElse: () => group.departure,
+      ),
+    );
+    for (var i = 0; i < group.stops.length; i++) {
+      addJob(group.stops[i]);
+      if (i < group.hops.length) {
+        final hop = group.hops[i];
+        final legs = [
+          for (final leg in plan.legs)
+            if (leg.hop == hop) leg,
+        ];
+        if (legs.isEmpty) {
+          segments.add(_FlowPill.note('現場で待機'));
+        } else {
+          for (final leg in legs) {
+            addTravel(leg);
+          }
+        }
+      }
+    }
+    addTravel(
+      plan.legs.firstWhere(
+        (l) =>
+            l.vehicle == group.vehicle &&
+            l.hop == null &&
+            l.to == null &&
+            l.from?.job == group.stops.last.job,
+        orElse: () => group.finalReturn,
+      ),
+    );
+    return segments;
+  }
+}
+
+/// チェーンの中の1区間を表す、つながって見える丸いピル。
+class _FlowPill extends StatelessWidget {
+  final String text;
+  final Color background;
+  final Color foreground;
+  final Color borderColor;
+
+  const _FlowPill({
+    required this.text,
+    required this.background,
+    required this.foreground,
+    required this.borderColor,
+  });
+
+  factory _FlowPill.travel({required int? minutes}) => _FlowPill(
+    text: minutes == null ? '計算中…' : '→${_formatDurationMinutes(minutes)}',
+    background: Colors.transparent,
+    foreground: AppColors.textSecondary,
+    borderColor: AppColors.dividerGrey,
+  );
+
+  factory _FlowPill.job({required String title, required Color color}) =>
+      _FlowPill(
+        text: title,
+        background: color,
+        foreground: Colors.white,
+        borderColor: color,
+      );
+
+  factory _FlowPill.work({required String text, required Color color}) =>
+      _FlowPill(
+        text: text,
+        background: color.withValues(alpha: 0.12),
+        foreground: color,
+        borderColor: color.withValues(alpha: 0.4),
+      );
+
+  factory _FlowPill.note(String text) => _FlowPill(
+    text: text,
+    background: AppColors.subtleFill,
+    foreground: AppColors.textSecondary,
+    borderColor: AppColors.dividerGrey,
+  );
+
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.only(right: 6),
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+    decoration: BoxDecoration(
+      color: background,
+      borderRadius: BorderRadius.circular(999),
+      border: Border.all(color: borderColor),
+    ),
+    child: Text(
+      text,
+      style: TextStyle(
+        fontWeight: FontWeight.w600,
+        fontSize: 13,
+        color: foreground,
+      ),
+    ),
+  );
+}
+
 /// 左に車の色の帯がある、角丸のカード。
 ///
 /// 色の違う枠線に角丸は付けられない（開発ビルドではエラーで描かれない）ので、
