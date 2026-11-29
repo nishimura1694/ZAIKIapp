@@ -1037,6 +1037,9 @@ class _DayScheduleGanttView extends StatelessWidget {
     final caption =
         captionOverride ??
         job.milestones
+            // 設営・撤収のある予定は、その帯（同じ高さで重ねて描く）に
+            // 任せて、ここでは重複させない。
+            .where((m) => stopWorkOf(m.label) == StopWork.none)
             .map(
               (m) => '${m.label.isEmpty ? '' : m.label}${_formatSpan(m.time)}',
             )
