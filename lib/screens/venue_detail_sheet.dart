@@ -15,13 +15,285 @@ class _VenueDetailSheetState extends State<VenueDetailSheet> {
     widget.data,
   );
 
-  void _showVenuePhotoViewer(List<String> urls, int initialIndex) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) =>
-            _VenuePhotoViewer(urls: urls, initialIndex: initialIndex),
-      ),
+  void _showVenuePhotoViewer(List<String> urls, int startIndex) {
+    final controller = PageController(initialPage: startIndex);
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        var currentIndex = startIndex;
+        final transformController = TransformationController();
+        Offset? doubleTapPos;
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            Future<void> goPrev() {
+              return controller.previousPage(
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOut,
+              );
+            }
+
+            Future<void> goNext() {
+              return controller.nextPage(
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOut,
+              );
+            }
+
+            return Focus(
+              autofocus: true,
+              onKeyEvent: (node, event) {
+                if (event is! KeyDownEvent) {
+                  return KeyEventResult.ignored;
+                }
+                if (event.logicalKey == LogicalKeyboardKey.escape) {
+                  Navigator.of(ctx).pop();
+                  return KeyEventResult.handled;
+                }
+                if (urls.length <= 1) {
+                  return KeyEventResult.ignored;
+                }
+                if (event.logicalKey == LogicalKeyboardKey.arrowLeft &&
+                    currentIndex > 0) {
+                  goPrev();
+                  return KeyEventResult.handled;
+                }
+                if (event.logicalKey == LogicalKeyboardKey.arrowRight &&
+                    currentIndex < urls.length - 1) {
+                  goNext();
+                  return KeyEventResult.handled;
+                }
+                return KeyEventResult.ignored;
+              },
+              child: Dialog(
+                backgroundColor: AppColors.surface,
+                surfaceTintColor: Colors.transparent,
+                clipBehavior: Clip.antiAlias,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                insetPadding: const EdgeInsets.all(16),
+                child: Container(
+                  constraints: BoxConstraints(
+                    maxWidth: MediaQuery.of(context).size.width * 0.9,
+                    maxHeight: MediaQuery.of(context).size.height * 0.9,
+                  ),
+                  child: Column(
+                    children: [
+                      Expanded(
+                        child: ClipRect(
+                          child: Stack(
+                            children: [
+                              Positioned.fill(
+                                child: Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    12,
+                                    44,
+                                    12,
+                                    12,
+                                  ),
+                                  child: PageView.builder(
+                                    controller: controller,
+                                    itemCount: urls.length,
+                                    onPageChanged: (index) {
+                                      setDialogState(
+                                        () => currentIndex = index,
+                                      );
+                                      transformController.value =
+                                          Matrix4.identity();
+                                    },
+                                    itemBuilder: (context, i) => LayoutBuilder(
+                                      builder: (context, constraints) =>
+                                          GestureDetector(
+                                            onDoubleTapDown: (details) {
+                                              doubleTapPos =
+                                                  details.localPosition;
+                                            },
+                                            onDoubleTap: () {
+                                              final isZoomed =
+                                                  transformController.value
+                                                      .getMaxScaleOnAxis() >
+                                                  1.05;
+                                              if (isZoomed) {
+                                                transformController.value =
+                                                    Matrix4.identity();
+                                              } else {
+                                                final pos =
+                                                    doubleTapPos ??
+                                                    Offset(
+                                                      constraints.maxWidth / 2,
+                                                      constraints.maxHeight / 2,
+                                                    );
+                                                const scale = 2.5;
+                                                transformController.value =
+                                                    Matrix4.identity()
+                                                      ..translateByDouble(
+                                                        -pos.dx * (scale - 1),
+                                                        -pos.dy * (scale - 1),
+                                                        0,
+                                                        1,
+                                                      )
+                                                      ..scaleByDouble(
+                                                        scale,
+                                                        scale,
+                                                        1,
+                                                        1,
+                                                      );
+                                              }
+                                            },
+                                            child: InteractiveViewer(
+                                              transformationController:
+                                                  transformController,
+                                              clipBehavior: Clip.hardEdge,
+                                              child: SizedBox(
+                                                width: constraints.maxWidth,
+                                                height: constraints.maxHeight,
+                                                child: Image.network(
+                                                  urls[i],
+                                                  fit: BoxFit.contain,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              Positioned(
+                                right: 12,
+                                bottom: 12,
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Material(
+                                      color: Colors.black54,
+                                      borderRadius: BorderRadius.circular(999),
+                                      child: InkWell(
+                                        borderRadius: BorderRadius.circular(
+                                          999,
+                                        ),
+                                        onTap: () => _copyVenueImageLink(
+                                          context,
+                                          urls[currentIndex],
+                                        ),
+                                        child: const Padding(
+                                          padding: EdgeInsets.all(8),
+                                          child: Icon(
+                                            Icons.link,
+                                            size: 18,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Material(
+                                      color: Colors.black54,
+                                      borderRadius: BorderRadius.circular(999),
+                                      child: InkWell(
+                                        borderRadius: BorderRadius.circular(
+                                          999,
+                                        ),
+                                        onTap: () => _openVenueImageExternally(
+                                          context,
+                                          urls[currentIndex],
+                                        ),
+                                        child: const Padding(
+                                          padding: EdgeInsets.all(8),
+                                          child: Icon(
+                                            Icons.open_in_new,
+                                            size: 18,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Material(
+                                      color: Colors.black54,
+                                      borderRadius: BorderRadius.circular(999),
+                                      child: InkWell(
+                                        borderRadius: BorderRadius.circular(
+                                          999,
+                                        ),
+                                        onTap: () => Navigator.of(ctx).pop(),
+                                        child: const Padding(
+                                          padding: EdgeInsets.all(8),
+                                          child: Icon(
+                                            Icons.close,
+                                            size: 18,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      if (urls.length > 1)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              IconButton.filledTonal(
+                                onPressed: currentIndex > 0 ? goPrev : null,
+                                icon: const Icon(Icons.chevron_left),
+                              ),
+                              const SizedBox(width: 12),
+                              Text('${currentIndex + 1} / ${urls.length}'),
+                              const SizedBox(width: 12),
+                              IconButton.filledTonal(
+                                onPressed: currentIndex < urls.length - 1
+                                    ? goNext
+                                    : null,
+                                icon: const Icon(Icons.chevron_right),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
     );
+  }
+
+  Future<void> _copyVenueImageLink(BuildContext context, String url) async {
+    await Clipboard.setData(ClipboardData(text: url));
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('画像のリンクをコピーしました')));
+  }
+
+  Future<void> _openVenueImageExternally(
+    BuildContext context,
+    String url,
+  ) async {
+    try {
+      final uri = Uri.parse(url);
+      if (await canLaunchUrl(uri)) {
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+      } else if (context.mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('画像を開けませんでした')));
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('画像を開けませんでした: $e')));
+      }
+    }
   }
 
   Future<void> _openMapForAddress(BuildContext context, String address) async {
@@ -544,124 +816,6 @@ class _VenueDetailSheetState extends State<VenueDetailSheet> {
                 ),
               ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _VenuePhotoViewer extends StatefulWidget {
-  final List<String> urls;
-  final int initialIndex;
-
-  const _VenuePhotoViewer({required this.urls, required this.initialIndex});
-
-  @override
-  State<_VenuePhotoViewer> createState() => _VenuePhotoViewerState();
-}
-
-class _VenuePhotoViewerState extends State<_VenuePhotoViewer> {
-  late final PageController _pageController = PageController(
-    initialPage: widget.initialIndex,
-  );
-  late int _currentIndex = widget.initialIndex;
-
-  @override
-  void dispose() {
-    _pageController.dispose();
-    super.dispose();
-  }
-
-  void _goToPage(int index) {
-    _pageController.animateToPage(
-      index,
-      duration: const Duration(milliseconds: 250),
-      curve: Curves.easeOut,
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: SafeArea(
-        child: Stack(
-          children: [
-            PageView.builder(
-              controller: _pageController,
-              itemCount: widget.urls.length,
-              onPageChanged: (index) => setState(() => _currentIndex = index),
-              itemBuilder: (context, index) => InteractiveViewer(
-                clipBehavior: Clip.hardEdge,
-                child: Center(
-                  child: Image.network(widget.urls[index], fit: BoxFit.contain),
-                ),
-              ),
-            ),
-            Positioned(
-              top: 8,
-              left: 8,
-              child: IconButton(
-                onPressed: () => Navigator.of(context).pop(),
-                icon: const Icon(Icons.close, color: Colors.white),
-              ),
-            ),
-            if (widget.urls.length > 1)
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 24,
-                child: Center(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.black54,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      '${_currentIndex + 1} / ${widget.urls.length}',
-                      style: const TextStyle(color: Colors.white),
-                    ),
-                  ),
-                ),
-              ),
-            if (widget.urls.length > 1 && _currentIndex > 0)
-              Positioned(
-                left: 4,
-                top: 0,
-                bottom: 0,
-                child: Center(
-                  child: IconButton(
-                    onPressed: () => _goToPage(_currentIndex - 1),
-                    icon: const Icon(Icons.chevron_left, color: Colors.white),
-                    iconSize: 36,
-                    style: IconButton.styleFrom(
-                      backgroundColor: Colors.black38,
-                    ),
-                  ),
-                ),
-              ),
-            if (widget.urls.length > 1 &&
-                _currentIndex < widget.urls.length - 1)
-              Positioned(
-                right: 4,
-                top: 0,
-                bottom: 0,
-                child: Center(
-                  child: IconButton(
-                    onPressed: () => _goToPage(_currentIndex + 1),
-                    icon: const Icon(Icons.chevron_right, color: Colors.white),
-                    iconSize: 36,
-                    style: IconButton.styleFrom(
-                      backgroundColor: Colors.black38,
-                    ),
-                  ),
-                ),
-              ),
           ],
         ),
       ),
