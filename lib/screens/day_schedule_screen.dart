@@ -992,6 +992,44 @@ class _DayScheduleGanttView extends StatelessWidget {
   }
 
   /// 設営・撤収の時間の帯（行の上端）。
+  /// 設営・撤収の帯が実際に描かれる範囲（案件のバーの左端からの相対位置、
+  /// ピクセル）。帯には最低幅があるので、時刻だけでなく[_buildWorkStrips]
+  /// と同じ最低幅込みで計算し、重なり・隣接するものはひとつにまとめる。
+  List<(double, double)> _workStripPixelRanges(
+    ScheduleJob job,
+    double Function(int) x,
+    double barLeft,
+  ) {
+    final plan = travel;
+    if (plan == null || job.isCancelled) return const [];
+    final ranges = <(double, double)>[];
+    for (final m in job.milestones) {
+      final work = stopWorkOf(m.label);
+      if (m.time.sortKey == null || work == StopWork.none) continue;
+      final start = m.time.sortKey!;
+      final minutes = plan.workMinutesOf(job, work);
+      final segLeft = x(start) - barLeft;
+      final segWidth = math.max(
+        x(start + minutes) - x(start),
+        _infoStripMinWidth,
+      );
+      ranges.add((segLeft, segLeft + segWidth));
+    }
+    ranges.sort((a, b) => a.$1.compareTo(b.$1));
+    final merged = <(double, double)>[];
+    for (final r in ranges) {
+      if (merged.isNotEmpty && r.$1 <= merged.last.$2) {
+        merged[merged.length - 1] = (
+          merged.last.$1,
+          math.max(merged.last.$2, r.$2),
+        );
+      } else {
+        merged.add(r);
+      }
+    }
+    return merged;
+  }
+
   List<Widget> _buildWorkStrips(
     ScheduleJob job,
     double Function(int) x, {
@@ -1241,32 +1279,27 @@ class _DayScheduleGanttView extends StatelessWidget {
     }
 
     // 設営・撤収の帯（同じ高さで重ねて描く）と文字が重ならないよう、
-    // 先頭・末尾にかかる帯の分だけ、文字はその内側に寄せる。
-    var textStart = span.start!;
-    var textEnd = span.end!;
-    final plan = travel;
-    if (plan != null && !job.isCancelled) {
-      for (final m in job.milestones) {
-        final work = stopWorkOf(m.label);
-        if (m.time.sortKey == null || work == StopWork.none) continue;
-        final start = m.time.sortKey!;
-        final end = start + plan.workMinutesOf(job, work);
-        if (start <= textStart) textStart = math.max(textStart, end);
-        if (end >= textEnd) textEnd = math.min(textEnd, start);
-      }
+    // 先頭・末尾にかかる帯の分だけ、文字はその内側に寄せる。帯には
+    // 最低幅があるので、時刻ではなく実際に描かれるピクセルの範囲で見る。
+    final barWidth = math.max(width, 6.0);
+    final stripRanges = _workStripPixelRanges(job, x, left);
+    var textLeft = 0.0;
+    var textRight = barWidth;
+    for (final r in stripRanges) {
+      if (r.$1 <= textLeft) textLeft = math.max(textLeft, r.$2);
+      if (r.$2 >= textRight) textRight = math.min(textRight, r.$1);
     }
-    if (textEnd < textStart) {
-      textStart = span.start!;
-      textEnd = span.end!;
+    if (textRight < textLeft) {
+      textLeft = 0.0;
+      textRight = barWidth;
     }
-    final textLeft = x(textStart) - left;
-    final textWidth = math.max(x(textEnd) - x(textStart), 0.0);
+    final textWidth = textRight - textLeft;
 
     return Positioned(
       left: left,
       top: _infoStripHeight,
       bottom: _infoStripHeight,
-      width: math.max(width, 6),
+      width: barWidth,
       child: GestureDetector(
         onTap: () => _showJobDetailSheet(context, job, colors),
         child: Stack(
