@@ -373,9 +373,6 @@ const Map<String, Color> _vehicleColorMap = {
 /// 車が書かれていない案件の色。
 const Color _noVehicleColor = Color(0xFFB8B2A6);
 
-/// ガントの「案件・予約」の行の色。車やスタッフの色は車・スタッフの行で見る。
-const Color _ganttJobRowColor = Color(0xFF9E9A93);
-
 /// 車両ごとの色分け。案件のバー・スタッフの行・車の行を、その案件で使う車の色で塗る。
 /// 車が複数の案件は縞になる。
 class _ScheduleColors {
@@ -724,13 +721,13 @@ class _DayScheduleGanttView extends StatelessWidget {
             child: Stack(
               clipBehavior: Clip.none,
               children: [
-                _buildJobBar(context, job, x, fill: const [_ganttJobRowColor]),
-                ..._buildWorkStrips(job, x, color: _ganttJobRowColor),
+                _buildJobBar(context, job, x),
+                ..._buildWorkStrips(job, x, color: colors.of(job)),
                 // 移動は行の下端の帯に、案件のバーより手前に描く
                 // （現場にいるあいだに倉庫へ戻る移動もバーに隠れないように）。
                 for (final leg
                     in travel?.legsForJob(job) ?? const <TravelLeg>[])
-                  ?_buildTravelSegment(leg, x, color: _ganttJobRowColor),
+                  ?_buildTravelSegment(leg, x, color: colors.of(job)),
               ],
             ),
           ),
