@@ -49,7 +49,10 @@ class DayScheduleScreen extends StatefulWidget {
 class _DayScheduleScreenState extends State<DayScheduleScreen> {
   late Future<_ShiftSheetData> _sheetFuture;
   late DateTime _date;
-  bool _hideTentative = false;
+
+  /// 隠した案件のキー（日付ごとに別物として扱われるので、日をまたいでも
+  /// 他の日の案件には影響しない）。
+  final Set<String> _hiddenJobKeys = {};
 
   @override
   void initState() {
@@ -84,6 +87,82 @@ class _DayScheduleScreenState extends State<DayScheduleScreen> {
     }
   }
 
+  void _hideJob(ScheduleJob job) {
+    setState(() => _hiddenJobKeys.add(scheduleJobKey(_date, job)));
+  }
+
+  Future<void> _showHiddenJobsDialog(
+    BuildContext context,
+    List<ScheduleJob> hiddenJobs,
+  ) {
+    return showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          final remaining = hiddenJobs
+              .where((j) => _hiddenJobKeys.contains(scheduleJobKey(_date, j)))
+              .toList(growable: false);
+          if (remaining.isEmpty) {
+            Future.microtask(() {
+              if (ctx.mounted) Navigator.of(ctx).maybePop();
+            });
+          }
+          return AlertDialog(
+            backgroundColor: AppColors.surface,
+            surfaceTintColor: Colors.transparent,
+            title: const Text('隠した案件'),
+            content: SizedBox(
+              width: 360,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final job in remaining)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      dense: true,
+                      title: Text(
+                        '${job.isTentative ? '[仮] ' : ''}${job.title}',
+                        style: const TextStyle(fontSize: 13),
+                      ),
+                      trailing: TextButton(
+                        onPressed: () {
+                          setState(
+                            () => _hiddenJobKeys.remove(
+                              scheduleJobKey(_date, job),
+                            ),
+                          );
+                          setDialogState(() {});
+                        },
+                        child: const Text('表示する'),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            actions: [
+              if (remaining.length > 1)
+                TextButton(
+                  onPressed: () {
+                    setState(() {
+                      for (final job in remaining) {
+                        _hiddenJobKeys.remove(scheduleJobKey(_date, job));
+                      }
+                    });
+                    Navigator.pop(ctx);
+                  },
+                  child: const Text('すべて表示する'),
+                ),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('閉じる'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final today = DateTime.now();
@@ -106,7 +185,7 @@ class _DayScheduleScreenState extends State<DayScheduleScreen> {
             ),
           ],
           bottom: PreferredSize(
-            preferredSize: const Size.fromHeight(136),
+            preferredSize: const Size.fromHeight(96),
             child: Column(
               children: [
                 Row(
@@ -135,18 +214,6 @@ class _DayScheduleScreenState extends State<DayScheduleScreen> {
                       onPressed: () => _moveDay(1),
                     ),
                   ],
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: ToggleFilterButton(
-                    isActive: _hideTentative,
-                    icon: Icons.visibility_off_outlined,
-                    activeIcon: Icons.visibility_outlined,
-                    label: '仮の案件を隠す',
-                    activeLabel: '仮の案件を表示',
-                    onPressed: () =>
-                        setState(() => _hideTentative = !_hideTentative),
-                  ),
                 ),
                 const TabBar(
                   tabs: [
@@ -183,16 +250,23 @@ class _DayScheduleScreenState extends State<DayScheduleScreen> {
               row: row,
               roster: sheet.roster,
             );
-            final schedule = _hideTentative
-                ? DaySchedule(
+            final hiddenForDate = parsed.jobs
+                .where((j) => _hiddenJobKeys.contains(scheduleJobKey(_date, j)))
+                .toList(growable: false);
+            final schedule = hiddenForDate.isEmpty
+                ? parsed
+                : DaySchedule(
                     date: parsed.date,
                     staff: parsed.staff,
                     offStaff: parsed.offStaff,
                     jobs: parsed.jobs
-                        .where((j) => !j.isTentative)
+                        .where(
+                          (j) => !_hiddenJobKeys.contains(
+                            scheduleJobKey(_date, j),
+                          ),
+                        )
                         .toList(growable: false),
-                  )
-                : parsed;
+                  );
             if (schedule.isEmpty) {
               return const EmptyStateView(
                 message: 'この日のZAIKIの予定はありません',
@@ -200,25 +274,72 @@ class _DayScheduleScreenState extends State<DayScheduleScreen> {
               );
             }
             const colors = _ScheduleColors();
-            return _DayScheduleTravelHost(
-              schedule: schedule,
-              // 立ち寄りを足した予定（travel.schedule）を表示する。
-              builder: (context, travel) => TabBarView(
-                children: [
-                  _DayScheduleGanttView(
-                    schedule: travel.schedule,
-                    isToday: isToday,
-                    colors: colors,
-                    travel: travel,
+            return Column(
+              children: [
+                if (hiddenForDate.isNotEmpty)
+                  Material(
+                    color: AppColors.subtleFill,
+                    child: InkWell(
+                      onTap: () =>
+                          _showHiddenJobsDialog(context, hiddenForDate),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 8,
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.visibility_off_outlined,
+                              size: 16,
+                              color: AppColors.textSecondary,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              '隠した案件 ${hiddenForDate.length}件',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                            const Spacer(),
+                            const Text(
+                              '表示する',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.brandOrangeDark,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
-                  _DayScheduleTimelineView(
-                    schedule: travel.schedule,
-                    colors: colors,
-                    travel: travel,
-                    onRefresh: _reload,
+                Expanded(
+                  child: _DayScheduleTravelHost(
+                    schedule: schedule,
+                    // 立ち寄りを足した予定（travel.schedule）を表示する。
+                    builder: (context, travel) => TabBarView(
+                      children: [
+                        _DayScheduleGanttView(
+                          schedule: travel.schedule,
+                          isToday: isToday,
+                          colors: colors,
+                          travel: travel,
+                          onHideJob: _hideJob,
+                        ),
+                        _DayScheduleTimelineView(
+                          schedule: travel.schedule,
+                          colors: colors,
+                          travel: travel,
+                          onRefresh: _reload,
+                        ),
+                      ],
+                    ),
                   ),
-                ],
-              ),
+                ),
+              ],
             );
           },
         ),
@@ -496,12 +617,14 @@ class _DayScheduleGanttView extends StatelessWidget {
   final bool isToday;
   final _ScheduleColors colors;
   final _DayTravelPlan? travel;
+  final void Function(ScheduleJob job)? onHideJob;
 
   const _DayScheduleGanttView({
     required this.schedule,
     required this.isToday,
     required this.colors,
     this.travel,
+    this.onHideJob,
   });
 
   static const double _labelWidth = 112;
@@ -587,7 +710,12 @@ class _DayScheduleGanttView extends StatelessWidget {
       addSection('案件・予約 (${jobs.length})');
       for (final job in jobs) {
         labelCells.add(
-          _GanttJobLabel(job: job, height: _rowHeight, colors: colors),
+          _GanttJobLabel(
+            job: job,
+            height: _rowHeight,
+            colors: colors,
+            onHide: onHideJob == null ? null : () => onHideJob!(job),
+          ),
         );
         gridCells.add(
           SizedBox(
@@ -1465,11 +1593,13 @@ class _GanttJobLabel extends StatelessWidget {
   final ScheduleJob job;
   final double height;
   final _ScheduleColors colors;
+  final VoidCallback? onHide;
 
   const _GanttJobLabel({
     required this.job,
     required this.height,
     required this.colors,
+    this.onHide,
   });
 
   @override
@@ -1479,18 +1609,32 @@ class _GanttJobLabel extends StatelessWidget {
       onTap: () => _showJobDetailSheet(context, job, colors),
       child: Container(
         height: height,
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        alignment: Alignment.centerLeft,
+        padding: const EdgeInsets.only(left: 8),
         decoration: const BoxDecoration(
           border: Border(
             bottom: BorderSide(color: AppColors.dividerGrey, width: 0.5),
           ),
         ),
-        child: Text(
-          '${job.isTentative ? '[仮] ' : ''}${job.title}',
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 11, height: 1.2),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                '${job.isTentative ? '[仮] ' : ''}${job.title}',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 11, height: 1.2),
+              ),
+            ),
+            if (onHide != null)
+              IconButton(
+                tooltip: 'この案件を隠す',
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                icon: const Icon(Icons.visibility_off_outlined, size: 14),
+                onPressed: onHide,
+              ),
+          ],
         ),
       ),
     );
