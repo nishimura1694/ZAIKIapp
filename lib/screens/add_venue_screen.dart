@@ -280,6 +280,94 @@ class _AddVenueScreenState extends State<AddVenueScreen> {
     super.dispose();
   }
 
+  String _normalizeAddressForDupeCheck(String address) {
+    var out = address.trim();
+    out = out.replaceAll(RegExp(r'〒\d{3}-?\d{4}'), '');
+    out = out.replaceAll(RegExp(r'[\s　]+'), '');
+    out = String.fromCharCodes(
+      out.codeUnits.map((c) {
+        if (c >= 0xFF01 && c <= 0xFF5E) return c - 0xFEE0;
+        return c;
+      }),
+    );
+    out = out.replaceAll('大阪府', '');
+    out = out.replaceAll('丁目', '-');
+    out = out.replaceAll(RegExp(r'[－−ー]'), '-');
+    out = out.replaceAll(RegExp(r'-+'), '-');
+    return out.toLowerCase();
+  }
+
+  Future<List<Map<String, String>>> _fetchSameAddressVenues(
+    String address,
+  ) async {
+    final normalized = _normalizeAddressForDupeCheck(address);
+    if (normalized.isEmpty) return const [];
+
+    final snapshot = await FirebaseFirestore.instance
+        .collection('venues')
+        .get();
+    final matches = <Map<String, String>>[];
+    for (final doc in snapshot.docs) {
+      final data = doc.data();
+      final candidateAddress = (data['address'] ?? '').toString();
+      if (_normalizeAddressForDupeCheck(candidateAddress) == normalized) {
+        matches.add({
+          'name': (data['name'] ?? '').toString(),
+          'shopAndRoom': (data['shopAndRoom'] ?? '').toString(),
+        });
+      }
+    }
+    return matches;
+  }
+
+  Future<bool> _confirmDuplicateVenue(List<Map<String, String>> matches) async {
+    if (!mounted) return false;
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        surfaceTintColor: Colors.transparent,
+        title: const Text('似た会場が既にあります'),
+        content: SizedBox(
+          width: 400,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('同じ住所の会場がすでに登録されています。'),
+              const SizedBox(height: 12),
+              ...matches.map(
+                (m) => Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Text(
+                    '・${m['name']}${(m['shopAndRoom'] ?? '').isNotEmpty ? '（${m['shopAndRoom']}）' : ''}',
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                '別の部屋・ホールであればこのまま新規登録できます。'
+                '既存の会場であれば、一覧から検索して編集してください。',
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('キャンセル'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('このまま新規登録'),
+          ),
+        ],
+      ),
+    );
+    return result ?? false;
+  }
+
   Future<void> _saveVenue({
     bool closeOnSuccess = true,
     bool showValidationError = true,
@@ -297,6 +385,15 @@ class _AddVenueScreenState extends State<AddVenueScreen> {
     final draftSignature = _buildVenueDraftSignature();
     if (_isEditMode && draftSignature == _lastSavedDraftSignature) {
       return;
+    }
+
+    if (widget.docId == null) {
+      final address = _controllers['address']?.text.trim() ?? '';
+      final matches = await _fetchSameAddressVenues(address);
+      if (matches.isNotEmpty) {
+        final shouldContinue = await _confirmDuplicateVenue(matches);
+        if (!shouldContinue) return;
+      }
     }
 
     setState(() => _isSaving = true);
