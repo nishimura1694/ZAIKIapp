@@ -75,6 +75,8 @@ class _AddVenueScreenState extends State<AddVenueScreen> {
   Timer? _autoSaveDebounce;
   String? _lastSavedDraftSignature;
   _VenueAreaData? _areaData; // エリアデータをキャッシュ
+  final List<_PendingImage> _newImages = []; // 新しく選択された画像
+  List<String> _existingUrls = []; // すでにFirestoreにある画像
 
   bool get _isEditMode => widget.docId != null;
 
@@ -89,7 +91,11 @@ class _AddVenueScreenState extends State<AddVenueScreen> {
     };
   }
 
-  String _buildVenueDraftSignature() => jsonEncode(_buildVenueDraftData());
+  String _buildVenueDraftSignature() => jsonEncode({
+    ..._buildVenueDraftData(),
+    'existingImageCount': _existingUrls.length,
+    'pendingImageCount': _newImages.length,
+  });
 
   void _onVenueInputChanged() {
     if (!_isEditMode) return;
@@ -223,6 +229,9 @@ class _AddVenueScreenState extends State<AddVenueScreen> {
       _selectedAttentionItems
         ..clear()
         ..addAll(_extractVenueAttentionItems(widget.initialData!));
+      _existingUrls = List<String>.from(
+        widget.initialData!['imageUrls'] ?? const [],
+      );
       // 位置情報の初期化削除
     }
 
@@ -292,6 +301,7 @@ class _AddVenueScreenState extends State<AddVenueScreen> {
 
     setState(() => _isSaving = true);
     try {
+      final newUrls = await _uploadImages();
       final draft = _buildVenueDraftData();
       final data = {
         ...draft,
@@ -299,6 +309,7 @@ class _AddVenueScreenState extends State<AddVenueScreen> {
           name,
           shopAndRoom: _controllers['shopAndRoom']?.text.trim(),
         ),
+        'imageUrls': [..._existingUrls, ...newUrls],
         'updatedAt': FieldValue.serverTimestamp(),
       };
 
@@ -316,7 +327,14 @@ class _AddVenueScreenState extends State<AddVenueScreen> {
             .set(data);
       }
 
-      _lastSavedDraftSignature = draftSignature;
+      if (newUrls.isNotEmpty && mounted) {
+        setState(() {
+          _existingUrls = [..._existingUrls, ...newUrls];
+          _newImages.clear();
+        });
+      }
+
+      _lastSavedDraftSignature = _buildVenueDraftSignature();
 
       _invalidateSearchQueryCache(namespace: 'venues');
 
@@ -331,6 +349,171 @@ class _AddVenueScreenState extends State<AddVenueScreen> {
         setState(() => _isSaving = false);
       }
     }
+  }
+
+  Future<void> _pickImages() async {
+    final picked = await ImagePicker().pickMultiImage(
+      maxWidth: _bookingImageMaxDimension.toDouble(),
+      maxHeight: _bookingImageMaxDimension.toDouble(),
+      imageQuality: 70,
+    );
+    if (picked.isEmpty) return;
+
+    final pendingImages = <_PendingImage>[];
+    for (final file in picked) {
+      try {
+        final bytes = await file.readAsBytes();
+        pendingImages.add(_PendingImage(bytes: bytes));
+      } catch (e) {
+        debugPrint('Failed to read picked image: $e');
+      }
+    }
+
+    if (pendingImages.isEmpty) {
+      _showSnackBar('画像の読み込みに失敗しました');
+      return;
+    }
+
+    setState(() => _newImages.addAll(pendingImages));
+    _scheduleAutoSave();
+  }
+
+  Future<List<String>> _uploadImages() async {
+    if (_newImages.isEmpty) return [];
+
+    final storage = FirebaseStorage.instance;
+    final List<String> uploadedUrls = [];
+
+    for (final image in _newImages) {
+      final originalBytes = image.bytes;
+      final uploadBytes =
+          kIsWeb || originalBytes.lengthInBytes <= _bookingImageTargetBytes
+          ? originalBytes
+          : await compute(_processImageIsolate, {'bytes': originalBytes});
+      final fileName =
+          'venues/${DateTime.now().millisecondsSinceEpoch}_${uploadedUrls.length}.jpg';
+
+      final ref = storage.ref().child(fileName);
+      await ref
+          .putData(uploadBytes, SettableMetadata(contentType: 'image/jpeg'))
+          .timeout(_bookingStorageUploadTimeout);
+      final downloadUrl = await ref.getDownloadURL().timeout(
+        _bookingStorageUploadTimeout,
+      );
+      uploadedUrls.add(downloadUrl);
+    }
+
+    return uploadedUrls;
+  }
+
+  Widget _buildImageSection() {
+    final hasMedia = _existingUrls.isNotEmpty || _newImages.isNotEmpty;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('写真', style: TextStyle(fontWeight: FontWeight.bold)),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: [
+            ..._existingUrls.map(
+              (url) => _buildVenueImageTile(
+                url: url,
+                onRemove: () {
+                  setState(() => _existingUrls.remove(url));
+                  _scheduleAutoSave();
+                },
+              ),
+            ),
+            ..._newImages.map(
+              (image) => _buildVenueImageTile(
+                bytes: image.bytes,
+                onRemove: () {
+                  setState(() => _newImages.remove(image));
+                  _scheduleAutoSave();
+                },
+              ),
+            ),
+            _buildAddVenueImageButton(),
+          ],
+        ),
+        if (!hasMedia)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              '写真はまだありません',
+              style: TextStyle(color: Colors.grey[600], fontSize: 12),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildVenueImageTile({
+    String? url,
+    Uint8List? bytes,
+    required VoidCallback onRemove,
+  }) {
+    return Stack(
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: SizedBox(
+            width: 80,
+            height: 80,
+            child: url != null
+                ? Image.network(
+                    url,
+                    fit: BoxFit.cover,
+                    cacheWidth: 320,
+                    cacheHeight: 320,
+                    filterQuality: FilterQuality.medium,
+                  )
+                : bytes != null
+                ? Image.memory(
+                    bytes,
+                    fit: BoxFit.cover,
+                    cacheWidth: 320,
+                    cacheHeight: 320,
+                    filterQuality: FilterQuality.medium,
+                  )
+                : const SizedBox.shrink(),
+          ),
+        ),
+        Positioned(
+          top: 2,
+          right: 2,
+          child: GestureDetector(
+            onTap: onRemove,
+            child: Container(
+              padding: const EdgeInsets.all(2),
+              decoration: const BoxDecoration(
+                color: Colors.black45,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.close, color: Colors.white, size: 14),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildAddVenueImageButton() {
+    return GestureDetector(
+      onTap: _pickImages,
+      child: Container(
+        width: 80,
+        height: 80,
+        decoration: BoxDecoration(
+          color: AppColors.subtleFill,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: const Icon(Icons.add_a_photo, color: AppColors.textSecondary),
+      ),
+    );
   }
 
   // ドロップダウン管理用メソッド追加
@@ -773,7 +956,10 @@ class _AddVenueScreenState extends State<AddVenueScreen> {
                 ),
                 const SizedBox(width: 8),
                 IconButton(
-                  icon: const Icon(Icons.my_location, color: AppColors.brandOrange),
+                  icon: const Icon(
+                    Icons.my_location,
+                    color: AppColors.brandOrange,
+                  ),
                   tooltip: '現在地から取得',
                   onPressed: _setCurrentLocationAddress,
                 ),
@@ -844,6 +1030,8 @@ class _AddVenueScreenState extends State<AddVenueScreen> {
               keyboardType: TextInputType.multiline,
               textInputAction: TextInputAction.newline,
             ),
+            const SizedBox(height: 15),
+            _buildImageSection(),
             const SizedBox(height: 40),
             if (!_isEditMode)
               SizedBox(

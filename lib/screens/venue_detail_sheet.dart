@@ -15,6 +15,15 @@ class _VenueDetailSheetState extends State<VenueDetailSheet> {
     widget.data,
   );
 
+  void _showVenuePhotoViewer(List<String> urls, int initialIndex) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) =>
+            _VenuePhotoViewer(urls: urls, initialIndex: initialIndex),
+      ),
+    );
+  }
+
   Future<void> _openMapForAddress(BuildContext context, String address) async {
     final String uri =
         'https://maps.google.com/?q=${Uri.encodeComponent(address)}';
@@ -188,6 +197,10 @@ class _VenueDetailSheetState extends State<VenueDetailSheet> {
     final data = _currentData;
     final attentionItems = _extractVenueAttentionItems(data);
     final extraChargeNote = _extractVenueExtraChargeNote(data);
+    final venueImageUrls = ((data['imageUrls'] as List?) ?? const [])
+        .map((url) => url.toString())
+        .where((url) => url.isNotEmpty)
+        .toList(growable: false);
     return DraggableScrollableSheet(
       initialChildSize: 0.7,
       minChildSize: 0.5,
@@ -293,6 +306,58 @@ class _VenueDetailSheetState extends State<VenueDetailSheet> {
                       '追加料金発生',
                       extraChargeNote.isEmpty ? null : extraChargeNote,
                     ),
+                    const Divider(height: 32, color: AppColors.dividerGrey),
+                    const Text(
+                      '写真',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                        color: Colors.grey,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    if (venueImageUrls.isEmpty)
+                      const Text('なし')
+                    else
+                      GridView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        clipBehavior: Clip.hardEdge,
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 2,
+                              crossAxisSpacing: 10,
+                              mainAxisSpacing: 10,
+                              childAspectRatio: 1,
+                            ),
+                        itemCount: venueImageUrls.length,
+                        itemBuilder: (context, i) => GestureDetector(
+                          onTap: () => _showVenuePhotoViewer(venueImageUrls, i),
+                          child: AspectRatio(
+                            aspectRatio: 1,
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(8),
+                              child: SizedBox.expand(
+                                child: Image.network(
+                                  venueImageUrls[i],
+                                  fit: BoxFit.cover,
+                                  cacheWidth: 640,
+                                  cacheHeight: 640,
+                                  filterQuality: FilterQuality.medium,
+                                  errorBuilder: (context, error, stack) =>
+                                      Container(
+                                        color: AppColors.subtleFill,
+                                        child: const Icon(
+                                          Icons.broken_image_outlined,
+                                          color: Colors.grey,
+                                        ),
+                                      ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                     const SizedBox(height: 20),
                     const Text(
                       'この会場の予約履歴',
@@ -479,6 +544,83 @@ class _VenueDetailSheetState extends State<VenueDetailSheet> {
                 ),
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _VenuePhotoViewer extends StatefulWidget {
+  final List<String> urls;
+  final int initialIndex;
+
+  const _VenuePhotoViewer({required this.urls, required this.initialIndex});
+
+  @override
+  State<_VenuePhotoViewer> createState() => _VenuePhotoViewerState();
+}
+
+class _VenuePhotoViewerState extends State<_VenuePhotoViewer> {
+  late final PageController _pageController = PageController(
+    initialPage: widget.initialIndex,
+  );
+  late int _currentIndex = widget.initialIndex;
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: SafeArea(
+        child: Stack(
+          children: [
+            PageView.builder(
+              controller: _pageController,
+              itemCount: widget.urls.length,
+              onPageChanged: (index) => setState(() => _currentIndex = index),
+              itemBuilder: (context, index) => InteractiveViewer(
+                clipBehavior: Clip.hardEdge,
+                child: Center(
+                  child: Image.network(widget.urls[index], fit: BoxFit.contain),
+                ),
+              ),
+            ),
+            Positioned(
+              top: 8,
+              left: 8,
+              child: IconButton(
+                onPressed: () => Navigator.of(context).pop(),
+                icon: const Icon(Icons.close, color: Colors.white),
+              ),
+            ),
+            if (widget.urls.length > 1)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 24,
+                child: Center(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.black54,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      '${_currentIndex + 1} / ${widget.urls.length}',
+                      style: const TextStyle(color: Colors.white),
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
       ),
