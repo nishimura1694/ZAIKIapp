@@ -332,6 +332,12 @@
       "items": []
     },
     {
+      "folder": "1204KYたかはし様",
+      "deliveryDate": "2026-12-04",
+      "note": "見積ファイルなし（資料のみ）",
+      "items": []
+    },
+    {
       "folder": "1204イベント21(奈良県山辺郡)（やまと蜂蜜 山添工場）",
       "clientName": "イベント21",
       "deliveryAddress": "やまと蜂蜜 山添工場",
@@ -914,7 +920,7 @@
       ]
     },
     {
-      "folder": "1206サウクリ織田さま（YES THEATER）",
+      "folder": "1206サンクリ織田さま（YES THEATER）",
       "clientName": "株式会社サウンドクリエーター　織田",
       "deliveryAddress": "YES THEATER",
       "deliveryAddressDetail": "〒542-0075 大阪府大阪市中央区難波千日前１１−６",
@@ -924,16 +930,9 @@
       "items": [
         {
           "category": "DJ",
-          "name": "ターンテーブル",
-          "memo": "Technics SL-1200MK5",
-          "qty": 2,
-          "duration": "12h"
-        },
-        {
-          "category": "DJ",
-          "name": "カートリッジ",
-          "memo": "ORTOFON Concorde Mk2",
-          "qty": 2,
+          "name": "DJプレイヤー",
+          "memo": "AlphaTheta CDJ-3000X",
+          "qty": 1,
           "duration": "12h"
         },
         {
@@ -967,37 +966,6 @@
           "category": "or",
           "name": "トランスポート＿エリア1",
           "memo": "運搬・設営・撤収",
-          "qty": 1,
-          "duration": "12h"
-        }
-      ]
-    },
-    {
-      "folder": "1206ヨネマスさま（西中島BBQエリア）",
-      "clientName": "ヨネマス",
-      "deliveryAddress": "西中島BBQエリア",
-      "deliveryDate": "2026-12-06",
-      "time": "10：30～11：00",
-      "returnTime": "16:30",
-      "items": [
-        {
-          "category": "スピーカー類",
-          "name": "パワードスピーカー",
-          "memo": "JBL PartyBox Stage320\n(スタンド付属)",
-          "qty": 1,
-          "duration": "12h"
-        },
-        {
-          "category": "ワイヤレス",
-          "name": "ワイヤレスハンドマイク〔2.4GHz帯〕",
-          "memo": "JBL PartyBox Wireless Mic",
-          "qty": 1,
-          "duration": "12h"
-        },
-        {
-          "category": "運搬サービス",
-          "name": "トランスポート＿エリア1",
-          "memo": "車上渡しプラン",
           "qty": 1,
           "duration": "12h"
         }
@@ -1248,12 +1216,51 @@
       ]
     },
     {
+      "folder": "1206米増さま（西中島BBQエリア）",
+      "clientName": "米増",
+      "deliveryAddress": "西中島BBQエリア",
+      "deliveryAddressDetail": "〒532-0011 大阪府大阪市淀川区西中島２丁目１",
+      "deliveryDate": "2026-12-06",
+      "time": "10：30～11：00",
+      "returnTime": "16:30",
+      "items": [
+        {
+          "category": "スピーカー類",
+          "name": "パワードスピーカー",
+          "memo": "JBL PartyBox Stage320\n(スタンド付属)",
+          "qty": 1,
+          "duration": "12h"
+        },
+        {
+          "category": "ワイヤレス",
+          "name": "ワイヤレスハンドマイク〔2.4GHz帯〕",
+          "memo": "JBL PartyBox Wireless Mic",
+          "qty": 1,
+          "duration": "12h"
+        },
+        {
+          "category": "ワイヤレス",
+          "name": "オーディオ再生用ケーブル",
+          "memo": "Type-C～ステレオミニ　ケーブル",
+          "qty": 1,
+          "duration": "12h"
+        },
+        {
+          "category": "運搬サービス",
+          "name": "トランスポート＿エリア1",
+          "memo": "車上渡しプラン",
+          "qty": 1,
+          "duration": "12h"
+        }
+      ]
+    },
+    {
       "folder": "1207三木さま（天満屋ビル）",
       "clientName": "三木　葉月",
       "deliveryAddress": "天満屋ビル",
       "deliveryAddressDetail": "〒552-0022 大阪府大阪市港区海岸通１丁目５−２８",
       "deliveryDate": "2026-12-07",
-      "time": "12:00",
+      "time": "11:45",
       "returnTime": "15:00",
       "items": [
         {
@@ -1415,6 +1422,27 @@
           "category": "照明",
           "name": "線材費",
           "qty": 1,
+          "duration": "1日"
+        },
+        {
+          "category": "キーボード関連",
+          "name": "電子ピアノ",
+          "memo": "YAMAHA CP-40",
+          "qty": 1,
+          "duration": "1日"
+        },
+        {
+          "category": "キーボード関連",
+          "name": "スローン",
+          "memo": "キーボード用椅子",
+          "qty": 1,
+          "duration": "1日"
+        },
+        {
+          "category": "キーボード関連",
+          "name": "譜面台",
+          "memo": "K&M 11870",
+          "qty": 2,
           "duration": "1日"
         },
         {
@@ -1618,6 +1646,7 @@
       "folder": "1210岩佐さま（カンデオホテル）（カンデオホテルズ大阪ザ・タワー）",
       "clientName": "岩佐　秀孝",
       "deliveryAddress": "カンデオホテルズ大阪ザ・タワー",
+      "deliveryAddressDetail": "〒530-0004 大阪府大阪市北区堂島浜１丁目１−２７",
       "deliveryDate": "2026-12-10",
       "time": "16：30～17：00",
       "returnTime": "21:30",
@@ -1669,127 +1698,28 @@
         },
         {
           "category": "ミキサー",
-          "name": "デジタルミキサー",
-          "memo": "YAMAHA CL3",
-          "qty": 1,
-          "duration": "12h"
-        },
-        {
-          "category": "ミキサー",
           "name": "ステージボックス",
           "memo": "YAMAHA Rio3224-D2",
-          "qty": 2,
-          "duration": "12h"
-        },
-        {
-          "category": "スピーカー類",
-          "name": "スピーカー",
-          "memo": "L-ACO ARCS Focus",
-          "qty": 2,
-          "duration": "12h"
-        },
-        {
-          "category": "スピーカー類",
-          "name": "追加スピーカー",
-          "memo": "EV SX300(スタンド付属)",
-          "qty": 2,
-          "duration": "12h"
-        },
-        {
-          "category": "パワーアンプ・プロセッサー",
-          "name": "パワーアンプ〔4ch〕",
-          "memo": "L-ACO LA4X",
-          "qty": 1,
-          "duration": "12h"
-        },
-        {
-          "category": "スピーカー類",
-          "name": "モニタースピーカー",
-          "memo": "パワーアンプ込み",
-          "qty": 6,
-          "duration": "12h"
-        },
-        {
-          "category": "マイク",
-          "name": "ダイナミックマイク",
-          "memo": "SHURE SM58",
-          "qty": 6,
-          "duration": "12h"
-        },
-        {
-          "category": "スタンド類",
-          "name": "マイクスタンド",
-          "memo": "ロングブーム<210>",
-          "qty": 6,
-          "duration": "12h"
-        },
-        {
-          "category": "ダイレクトボックス",
-          "name": "D.I.",
-          "memo": "RADIAL J48 MK2",
-          "qty": 2,
-          "duration": "12h"
-        },
-        {
-          "category": "ダイレクトボックス",
-          "name": "線材費",
-          "memo": "サービス",
-          "qty": 1,
-          "duration": "12h"
-        },
-        {
-          "category": "ダイレクトボックス",
-          "name": "予備マイク・スタンド",
-          "memo": "サービス（SM58S*3、200*3）",
-          "qty": 1,
-          "duration": "12h"
-        },
-        {
-          "category": "ダイレクトボックス",
-          "name": "プレスボックス",
-          "memo": "whirlwind　PB12",
-          "qty": 1,
-          "duration": "12h"
-        },
-        {
-          "category": "キーボード関連",
-          "name": "電子ピアノ",
-          "memo": "YAMAHA CP-40",
-          "qty": 1,
-          "duration": "12h"
-        },
-        {
-          "category": "キーボード関連",
-          "name": "スローン",
-          "memo": "キーボード用椅子",
-          "qty": 1,
-          "duration": "12h"
-        },
-        {
-          "category": "キーボード関連",
-          "name": "譜面台",
-          "memo": "K&M 11870",
           "qty": 3,
+          "duration": "12h"
+        },
+        {
+          "category": "キーボード関連",
+          "name": "IEM一式",
+          "memo": "P10T　*1\nP10R　*6\nアンテナ一式",
+          "qty": 1,
           "duration": "12h"
         },
         {
           "category": "運搬サービス",
           "name": "トランスポート＿エリア1",
           "memo": "オペレーター併用プラン",
-          "qty": 2,
+          "qty": 1,
           "duration": "12h"
         },
         {
           "category": "オペレート",
-          "name": "オペレーター人員",
-          "memo": "1P",
-          "qty": 2,
-          "duration": "12h"
-        },
-        {
-          "category": "オペレート",
-          "name": "アシスタント人員A",
-          "memo": "1P_",
+          "name": "追加人件費",
           "qty": 1,
           "duration": "12h"
         }
@@ -4061,6 +3991,13 @@
           "duration": "12h"
         },
         {
+          "category": "キーボード関連",
+          "name": "キーボードスタンド",
+          "memo": "X型",
+          "qty": 1,
+          "duration": "12h"
+        },
+        {
           "category": "オペレート",
           "name": "オペレーター人員",
           "memo": "1P",
@@ -4077,12 +4014,12 @@
       ]
     },
     {
-      "folder": "1226善野さま（万博迎賓館）",
+      "folder": "1226善野さま（万博迎賓館）（万博迎賓館）",
       "clientName": "善野　宥作",
       "deliveryAddress": "万博迎賓館",
       "deliveryAddressDetail": "〒565-0826 大阪府吹田市千里万博公園９−１",
       "deliveryDate": "2026-12-26",
-      "time": "15:00",
+      "time": "13:00",
       "items": [
         {
           "category": "ドラムset",
@@ -4264,6 +4201,45 @@
       "folder": "_scripts",
       "note": "見積ファイルなし（資料のみ）",
       "items": []
+    },
+    {
+      "folder": "まえだ様(南船場 カラオケ)（cafe&diner encontre \nカフェ&ダイナー エンコンテレ）",
+      "clientName": "マエダ",
+      "deliveryAddress": "cafe&diner encontre \nカフェ&ダイナー エンコンテレ",
+      "deliveryAddressDetail": "〒542-0081 大阪府大阪市中央区南船場４丁目１２−２４\n現代心斎橋ビル 1F",
+      "deliveryDate": "2026-12-28",
+      "time": "17:00",
+      "returnTime": "21:30",
+      "items": [
+        {
+          "category": "カラオケ・簡易ステージ",
+          "name": "カラオケ",
+          "memo": "本体：CyberDAM-HD　G100X\nデンモク×2\nワイヤレスマイク：2本\nケーブル一式",
+          "qty": 1,
+          "duration": "12h"
+        },
+        {
+          "category": "カラオケ・簡易ステージ",
+          "name": "ディスプレイ",
+          "memo": "28インチ 液晶ディスプレイ\nフィリップス 288P6LJEB1/11",
+          "qty": 1,
+          "duration": "12h"
+        },
+        {
+          "category": "スピーカー類",
+          "name": "パワードスピーカー",
+          "memo": "EV ZLX-12P(スタンド付属)",
+          "qty": 2,
+          "duration": "12h"
+        },
+        {
+          "category": "運搬サービス",
+          "name": "トランスポート＿エリア1",
+          "memo": "運搬・設営・撤収",
+          "qty": 1,
+          "duration": "12h"
+        }
+      ]
     },
     {
       "folder": "キャン1212パナ山口さま(オペ)（髙島屋大阪店）",
