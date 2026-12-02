@@ -558,79 +558,128 @@
       "deliveryDate": "2027-03-20",
       "items": [
         {
-          "category": "セットプラン",
+          "category": "メインステージ",
           "name": "スタンダードPAセット",
           "memo": "・デジタルミキサー16ch\n・パワーアンプ2ch分\n・Martin AUDIO X15B*2\n・マイク*4\n必要スタンド、ケーブル付属",
           "qty": 1,
           "duration": "12h"
         },
         {
-          "category": "スピーカー類",
+          "category": "メインステージ",
           "name": "追加サブウーハー",
           "memo": "Martin AUDIO X118",
           "qty": 2,
           "duration": "12h"
         },
         {
-          "category": "パワーアンプ・プロセッサー",
+          "category": "メインステージ",
           "name": "チャンネルディバイダー",
           "memo": "dbx 223xs",
           "qty": 1,
           "duration": "12h"
         },
         {
-          "category": "パワーアンプ・プロセッサー",
+          "category": "メインステージ",
           "name": "パワーアンプ",
           "memo": "YAMAHA PX10",
           "qty": 1,
           "duration": "12h"
         },
         {
-          "category": "スピーカー類",
+          "category": "メインステージ",
           "name": "追加スピーカー",
           "memo": "[in fill]EV SX300",
           "qty": 2,
           "duration": "12h"
         },
         {
-          "category": "パワーアンプ・プロセッサー",
+          "category": "メインステージ",
           "name": "パワーアンプ",
           "memo": "YAMAHA P5000s",
           "qty": 1,
           "duration": "12h"
         },
         {
-          "category": "ミキサー",
+          "category": "メインステージ",
           "name": "ステージボックス",
           "memo": "MIDAS DL153",
           "qty": 1,
           "duration": "12h"
         },
         {
-          "category": "スピーカー類",
+          "category": "メインステージ",
           "name": "モニタースピーカー",
           "memo": "パワーアンプ込み",
           "qty": 4,
           "duration": "12h"
         },
         {
-          "category": "マイク",
-          "name": "コンデンサーマイク",
-          "memo": "DPA 4099-DC-1-P",
-          "qty": 2,
-          "duration": "12h"
-        },
-        {
-          "category": "マイク",
+          "category": "メインステージ",
           "name": "専用帯ワイヤレスマイク",
           "memo": "ハンドマイク×8\n受信機×8\n申請費　　　　　　含む",
           "qty": 1,
           "duration": "12h"
         },
         {
-          "category": "マイク",
+          "category": "メインステージ",
           "name": "再生機一式",
           "memo": "BGM・CDプレイヤー含む",
+          "qty": 1,
+          "duration": "12h"
+        },
+        {
+          "category": "メインステージ",
+          "name": "発電機",
+          "memo": "YAMAHA EF2000IS",
+          "qty": 2,
+          "duration": "12h"
+        },
+        {
+          "category": "メインステージ",
+          "name": "ガソリン",
+          "memo": "1ℓ",
+          "qty": 12,
+          "duration": "12h"
+        },
+        {
+          "category": "サブステージ(ピアノステージ)",
+          "name": "楽々PAセット",
+          "memo": "・ミキサー×1\n・スピーカー×2\n・スピーカースタンド×2\n・有線マイク最大4本まで\n・マイクスタンド最大4本まで\n・スピーカーケーブル20ｍ×2\n・マイクケーブル10ｍ×4",
+          "qty": 1,
+          "duration": "12h"
+        },
+        {
+          "category": "サブステージ(ピアノステージ)",
+          "name": "スピーカー",
+          "memo": "EV SX300",
+          "qty": 2,
+          "duration": "12h"
+        },
+        {
+          "category": "サブステージ(ピアノステージ)",
+          "name": "追加パワーアンプ",
+          "memo": "amcron XTi4002",
+          "qty": 1,
+          "duration": "12h"
+        },
+        {
+          "category": "サブステージ(ピアノステージ)",
+          "name": "モニタースピーカー",
+          "memo": "パワーアンプ込み",
+          "qty": 1,
+          "duration": "12h"
+        },
+        {
+          "category": "サブステージ(ピアノステージ)",
+          "name": "コンデンサーマイク",
+          "memo": "DPA 4099-DC-1-P",
+          "qty": 2,
+          "duration": "12h"
+        },
+        {
+          "category": "サブステージ(ピアノステージ)",
+          "name": "ハンドマイク",
+          "memo": "PAセットから",
           "qty": 1,
           "duration": "12h"
         },
@@ -638,35 +687,42 @@
           "category": "その他",
           "name": "発電機",
           "memo": "YAMAHA EF2000IS",
-          "qty": 2,
+          "qty": 1,
           "duration": "12h"
         },
         {
           "category": "その他",
           "name": "ガソリン",
           "memo": "1ℓ",
-          "qty": 12,
+          "qty": 6,
           "duration": "12h"
         },
         {
-          "category": "運搬サービス",
+          "category": "運搬・人件費",
           "name": "トランスポート＿エリア2",
           "memo": "オペレーター併用プラン_2",
-          "qty": 1,
+          "qty": 2,
           "duration": "12h"
         },
         {
-          "category": "オペレート",
+          "category": "運搬・人件費",
           "name": "オペレーター人員",
           "memo": "1P",
+          "qty": 2,
+          "duration": "12h"
+        },
+        {
+          "category": "運搬・人件費",
+          "name": "アシスタント人員A",
+          "memo": "1P_A",
           "qty": 1,
           "duration": "12h"
         },
         {
-          "category": "オペレート",
-          "name": "アシスタント人員A",
-          "memo": "1P_A",
-          "qty": 2,
+          "category": "運搬・人件費",
+          "name": "搬入出追加人員",
+          "memo": "1P",
+          "qty": 1,
           "duration": "12h"
         }
       ]
