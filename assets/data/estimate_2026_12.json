@@ -603,6 +603,13 @@
           "duration": "12h"
         },
         {
+          "category": "ワイヤレス",
+          "name": "ワイヤレスハンドマイク〔B帯〕",
+          "memo": "SHENNHEISER EW500 G4-935-JB\n◆付属物\n・マイクケーブル5ｍ×1\n・ホルダー×1\n・専用ACケーブル×1、単三電池",
+          "qty": 1,
+          "duration": "12h"
+        },
+        {
           "category": "オペレート",
           "name": "オペレーター人員",
           "memo": "1P",
@@ -1692,7 +1699,7 @@
         {
           "category": "ミキサー",
           "name": "デジタルミキサー",
-          "memo": "YAMAHA CL5",
+          "memo": "YAMAHA CL3",
           "qty": 1,
           "duration": "12h"
         },
@@ -1700,26 +1707,110 @@
           "category": "ミキサー",
           "name": "ステージボックス",
           "memo": "YAMAHA Rio3224-D2",
-          "qty": 3,
+          "qty": 1,
           "duration": "12h"
         },
         {
-          "category": "キーボード関連",
-          "name": "IEM一式",
-          "memo": "P10T　*1\nP10R　*6\nアンテナ一式",
+          "category": "スピーカー類",
+          "name": "スピーカー",
+          "memo": "L-ACO ARCS Focus",
+          "qty": 2,
+          "duration": "12h"
+        },
+        {
+          "category": "スピーカー類",
+          "name": "追加スピーカー",
+          "memo": "EV SX300(スタンド付属)",
+          "qty": 2,
+          "duration": "12h"
+        },
+        {
+          "category": "パワーアンプ・プロセッサー",
+          "name": "パワーアンプ〔4ch〕",
+          "memo": "L-ACO LA4X",
           "qty": 1,
+          "duration": "12h"
+        },
+        {
+          "category": "スピーカー類",
+          "name": "モニタースピーカー",
+          "memo": "パワーアンプ込み",
+          "qty": 4,
+          "duration": "12h"
+        },
+        {
+          "category": "マイク",
+          "name": "ダイナミックマイク",
+          "memo": "SHURE SM58",
+          "qty": 6,
+          "duration": "12h"
+        },
+        {
+          "category": "スタンド類",
+          "name": "マイクスタンド",
+          "memo": "ロングブーム<210>",
+          "qty": 6,
+          "duration": "12h"
+        },
+        {
+          "category": "ダイレクトボックス",
+          "name": "D.I.",
+          "memo": "RADIAL J48 MK2",
+          "qty": 2,
+          "duration": "12h"
+        },
+        {
+          "category": "ダイレクトボックス",
+          "name": "線材費",
+          "memo": "サービス",
+          "qty": 1,
+          "duration": "12h"
+        },
+        {
+          "category": "ダイレクトボックス",
+          "name": "予備マイク・スタンド",
+          "memo": "サービス（SM58S*3、200*3）",
+          "qty": 1,
+          "duration": "12h"
+        },
+        {
+          "category": "ワイヤレス",
+          "name": "ワイヤレスピンマイク〔B帯〕",
+          "memo": "SHENNHEISER MKE2 Pin mic",
+          "qty": 2,
+          "duration": "12h"
+        },
+        {
+          "category": "ワイヤレス",
+          "name": "パドルアンテナ",
+          "memo": "SENNHEISER　A1031-U",
+          "qty": 2,
+          "duration": "12h"
+        },
+        {
+          "category": "ワイヤレス",
+          "name": "譜面台",
+          "qty": 2,
           "duration": "12h"
         },
         {
           "category": "運搬サービス",
           "name": "トランスポート＿エリア1",
           "memo": "オペレーター併用プラン",
+          "qty": 2,
+          "duration": "12h"
+        },
+        {
+          "category": "オペレート",
+          "name": "オペレーター人員",
+          "memo": "1P",
           "qty": 1,
           "duration": "12h"
         },
         {
           "category": "オペレート",
-          "name": "追加人件費",
+          "name": "アシスタント人員A",
+          "memo": "1P_",
           "qty": 1,
           "duration": "12h"
         }
@@ -1869,6 +1960,8 @@
       "deliveryAddress": "IDEC株式会社",
       "deliveryAddressDetail": "〒532-0004 大阪市淀川区西宮原2-64",
       "deliveryDate": "2026-12-11",
+      "time": "16:00",
+      "returnTime": "20:30",
       "items": [
         {
           "category": "セットプラン",
@@ -1986,13 +2079,6 @@
         },
         {
           "category": "音響",
-          "name": "InFill スピーカー",
-          "memo": "Martin X15B",
-          "qty": 2,
-          "duration": "1日"
-        },
-        {
-          "category": "音響",
           "name": "パワーアンプ〔4ch〕",
           "memo": "L-ACO LA4X",
           "qty": 3,
@@ -2051,7 +2137,7 @@
           "category": "音響",
           "name": "ワイヤレスハンドマイク〔B帯〕",
           "memo": "SHENNHEISER EW500 G4-935-JB",
-          "qty": 5,
+          "qty": 6,
           "duration": "1日"
         },
         {
@@ -3998,6 +4084,13 @@
           "duration": "12h"
         },
         {
+          "category": "その他",
+          "name": "折り畳み式ハイチェア",
+          "memo": "高さ810cm 幅450cm 奥行440cm \n座面高さ725cm",
+          "qty": 1,
+          "duration": "12h"
+        },
+        {
           "category": "オペレート",
           "name": "オペレーター人員",
           "memo": "1P",
@@ -4110,8 +4203,8 @@
       "deliveryAddress": "高槻城公園芸術文化劇場 \n太陽ファルマテックホール",
       "deliveryAddressDetail": "〒569-0077 大阪府高槻市野見町６−８",
       "deliveryDate": "2026-12-26",
-      "time": "未定",
-      "returnTime": "未定",
+      "time": "09:30",
+      "returnTime": "16:30",
       "items": [
         {
           "category": "ベースアンプ系",

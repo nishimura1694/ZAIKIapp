@@ -57,8 +57,15 @@
       "items": [
         {
           "category": "セットプラン",
-          "name": "楽々PAセット",
-          "memo": "・ミキサー×1\n・スピーカー×2\n・スピーカースタンド×2\n・有線マイク最大4本まで\n・マイクスタンド最大4本まで\n・スピーカーケーブル20ｍ×2\n・マイクケーブル10ｍ×4",
+          "name": "スタンダードPAセット〔S〕",
+          "memo": "・デジタルミキサー16ch\n・パワーアンプ2ch分\n・EV sx300*2\n・マイク*4\n必要スタンド、ケーブル付属",
+          "qty": 1,
+          "duration": "1日"
+        },
+        {
+          "category": "ミキサー",
+          "name": "ステージボックス",
+          "memo": "MIDAS DL32",
           "qty": 1,
           "duration": "1日"
         },
@@ -66,7 +73,7 @@
           "category": "スピーカー類",
           "name": "モニタースピーカー",
           "memo": "パワーアンプ込み",
-          "qty": 2,
+          "qty": 5,
           "duration": "1日"
         },
         {
@@ -77,21 +84,31 @@
           "duration": "1日"
         },
         {
+          "category": "キーボード関連",
+          "name": "スローン",
+          "memo": "キーボード用椅子",
+          "qty": 1,
+          "duration": "1日"
+        },
+        {
           "category": "照明",
           "name": "LEDブラインダーライト",
           "memo": "EK BlinderⅡIP",
+          "qty": 2,
           "duration": "1日"
         },
         {
           "category": "照明",
           "name": "照明スタンド",
           "memo": "KUPO 195PN-J",
+          "qty": 2,
           "duration": "1日"
         },
         {
           "category": "照明",
           "name": "DMXコントローラー ",
           "memo": "LITEPUTER CX-804",
+          "qty": 1,
           "duration": "1日"
         },
         {
