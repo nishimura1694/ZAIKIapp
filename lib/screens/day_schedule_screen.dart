@@ -808,6 +808,7 @@ class _DayScheduleGanttView extends StatelessWidget {
                       x,
                       _jobCaption(job, override: job.title),
                       colors.vehicle(vehicle),
+                      gridWidth,
                     ),
                 ],
               ),
@@ -849,6 +850,7 @@ class _DayScheduleGanttView extends StatelessWidget {
                   x,
                   _jobCaption(job),
                   colors.of(job),
+                  gridWidth,
                 ),
               ],
             ),
@@ -1265,19 +1267,40 @@ class _DayScheduleGanttView extends StatelessWidget {
   }
 
   /// 案件名などのラベル。バーの色や「倉庫」の帯など、下に何があっても
-  /// 隠れたり途中で切れたりしないよう、常に最前面に・幅を切らずに浮かせて描く。
+  /// 隠れたり途中で切れたりしないよう、常に最前面に・文字を切らずに浮かせて
+  /// 描く。ただし、ガント全体の枠（[gridWidth]）からはみ出さないよう、
+  /// 右端に近いときは左にずらして収める。
   Widget _buildJobCaption(
     BuildContext context,
     ScheduleJob job,
     double Function(int) x,
     String caption,
     Color accentColor,
+    double gridWidth,
   ) {
     final span = job.span!;
     if (span.start == null) return const SizedBox.shrink();
     final opacity = job.isTentative ? 0.45 : 1.0;
     final isPoint = span.start == span.end;
-    final left = x(span.start!) + (isPoint ? 11 : 6);
+    final style = TextStyle(
+      fontSize: 11,
+      fontWeight: FontWeight.w700,
+      color: Color.lerp(
+        accentColor,
+        AppColors.textPrimary,
+        0.25,
+      )!.withValues(alpha: opacity),
+    );
+    const horizontalPadding = 5.0;
+    final painter = TextPainter(
+      text: TextSpan(text: caption, style: style),
+      textDirection: ui.TextDirection.ltr,
+      maxLines: 1,
+    )..layout();
+    final labelWidth = painter.width + horizontalPadding * 2;
+    final desiredLeft = x(span.start!) + (isPoint ? 11 : 6);
+    final maxLeft = math.max(0.0, gridWidth - labelWidth);
+    final left = math.min(desiredLeft, maxLeft);
     return Positioned(
       left: left,
       top: isPoint ? 0 : _jobBarTop,
@@ -1287,7 +1310,10 @@ class _DayScheduleGanttView extends StatelessWidget {
         child: Align(
           alignment: Alignment.centerLeft,
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+            padding: const EdgeInsets.symmetric(
+              horizontal: horizontalPadding,
+              vertical: 2,
+            ),
             decoration: BoxDecoration(
               color: AppColors.surface.withValues(alpha: 0.92),
               borderRadius: BorderRadius.circular(4),
@@ -1297,15 +1323,7 @@ class _DayScheduleGanttView extends StatelessWidget {
               maxLines: 1,
               softWrap: false,
               overflow: TextOverflow.visible,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: Color.lerp(
-                  accentColor,
-                  AppColors.textPrimary,
-                  0.25,
-                )!.withValues(alpha: opacity),
-              ),
+              style: style,
             ),
           ),
         ),
