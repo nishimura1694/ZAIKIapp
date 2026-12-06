@@ -707,17 +707,6 @@ class _ShiftSplitScreenState extends State<ShiftSplitScreen>
     return Scaffold(
       appBar: AppBar(
         title: const Text('シフト'),
-        actions: [
-          IconButton(
-            tooltip: '1日のスケジュール',
-            icon: const Icon(Icons.view_timeline_outlined),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => const DayScheduleScreen(),
-              ),
-            ),
-          ),
-        ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(48),
           child: SingleChildScrollView(

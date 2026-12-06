@@ -17,8 +17,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       GlobalKey<_VenueListScreenState>();
   final GlobalKey<_BookingListScreenState> _bookingListKey =
       GlobalKey<_BookingListScreenState>();
-  final GlobalKey<_ShiftSplitScreenState> _shiftSplitKey =
-      GlobalKey<_ShiftSplitScreenState>();
+  final GlobalKey<_DayScheduleScreenState> _shiftSplitKey =
+      GlobalKey<_DayScheduleScreenState>();
   final GlobalKey<_DropboxEstimateTabScreenState> _estimateTabKey =
       GlobalKey<_DropboxEstimateTabScreenState>();
   final GlobalKey<_PhotoAlbumScreenState> _photoAlbumKey =
@@ -44,7 +44,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   );
   late final Widget _shiftPage = _wrapInNavigator(
     _shiftNavKey,
-    ShiftSplitScreen(key: _shiftSplitKey),
+    DayScheduleScreen(key: _shiftSplitKey),
   );
   late final Widget _venuePage = _wrapInNavigator(
     _venueNavKey,

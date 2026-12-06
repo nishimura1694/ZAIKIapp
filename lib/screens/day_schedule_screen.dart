@@ -37,7 +37,7 @@ Future<_ShiftSheetData> _fetchShiftSheetForSchedule() async {
 class DayScheduleScreen extends StatefulWidget {
   final DateTime? initialDate;
 
-  /// 最初に開くタブ（0: スタッフ別、1: 時系列）。
+  /// 最初に開くタブ（0: 時系列、1: 車両別）。
   final int initialTab;
 
   const DayScheduleScreen({super.key, this.initialDate, this.initialTab = 0});
@@ -68,17 +68,27 @@ class _DayScheduleScreenState extends State<DayScheduleScreen> {
     await _sheetFuture;
   }
 
+  /// スケジュールを遡って見られるのはここまで（今日から3日前まで）。
+  DateTime get _minDate {
+    final today = DateTime.now();
+    return DateTime(
+      today.year,
+      today.month,
+      today.day,
+    ).subtract(const Duration(days: 3));
+  }
+
   void _moveDay(int delta) {
-    setState(
-      () => _date = DateTime(_date.year, _date.month, _date.day + delta),
-    );
+    final next = DateTime(_date.year, _date.month, _date.day + delta);
+    if (next.isBefore(_minDate)) return;
+    setState(() => _date = next);
   }
 
   Future<void> _pickDate() async {
     final picked = await showDatePicker(
       context: context,
       initialDate: _date,
-      firstDate: DateTime(_date.year - 1),
+      firstDate: _minDate,
       lastDate: DateTime(_date.year + 2),
       locale: const Locale('ja'),
     );
@@ -89,6 +99,12 @@ class _DayScheduleScreenState extends State<DayScheduleScreen> {
 
   void _hideJob(ScheduleJob job) {
     setState(() => _hiddenJobKeys.add(scheduleJobKey(_date, job)));
+  }
+
+  /// タブを再選択した際に今日の日付表示に戻す。
+  void resetToInitialState() {
+    final today = DateTime.now();
+    setState(() => _date = DateTime(today.year, today.month, today.day));
   }
 
   Future<void> _showHiddenJobsDialog(
@@ -179,6 +195,15 @@ class _DayScheduleScreenState extends State<DayScheduleScreen> {
           title: const Text('1日のスケジュール'),
           actions: [
             IconButton(
+              tooltip: 'シフト表',
+              icon: const Icon(Icons.table_chart_outlined),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const ShiftSplitScreen(),
+                ),
+              ),
+            ),
+            IconButton(
               tooltip: '再読み込み',
               icon: const Icon(Icons.refresh),
               onPressed: _reload,
@@ -194,7 +219,9 @@ class _DayScheduleScreenState extends State<DayScheduleScreen> {
                     IconButton(
                       tooltip: '前の日',
                       icon: const Icon(Icons.chevron_left),
-                      onPressed: () => _moveDay(-1),
+                      onPressed: _date.isAfter(_minDate)
+                          ? () => _moveDay(-1)
+                          : null,
                     ),
                     TextButton.icon(
                       onPressed: _pickDate,
@@ -217,8 +244,8 @@ class _DayScheduleScreenState extends State<DayScheduleScreen> {
                 ),
                 const TabBar(
                   tabs: [
-                    Tab(text: '車両別'),
                     Tab(text: '時系列'),
+                    Tab(text: '車両別'),
                   ],
                 ),
               ],
@@ -322,18 +349,18 @@ class _DayScheduleScreenState extends State<DayScheduleScreen> {
                     // 立ち寄りを足した予定（travel.schedule）を表示する。
                     builder: (context, travel) => TabBarView(
                       children: [
+                        _DayScheduleTimelineView(
+                          schedule: travel.schedule,
+                          colors: colors,
+                          travel: travel,
+                          onRefresh: _reload,
+                        ),
                         _DayScheduleGanttView(
                           schedule: travel.schedule,
                           isToday: isToday,
                           colors: colors,
                           travel: travel,
                           onHideJob: _hideJob,
-                        ),
-                        _DayScheduleTimelineView(
-                          schedule: travel.schedule,
-                          colors: colors,
-                          travel: travel,
-                          onRefresh: _reload,
                         ),
                       ],
                     ),
