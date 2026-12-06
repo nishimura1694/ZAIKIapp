@@ -776,7 +776,6 @@ class _DayScheduleGanttView extends StatelessWidget {
                       job,
                       x,
                       fill: [colors.vehicle(vehicle)],
-                      captionOverride: job.title,
                     ),
                   // 倉庫にいるあいだは、案件のバーの上をグレーにする。
                   for (final job in jobs.where(
@@ -799,6 +798,17 @@ class _DayScheduleGanttView extends StatelessWidget {
                     ),
                   for (final hop in travel?.hops ?? const <TravelHop>[])
                     if (hop.vehicle == vehicle) ?_buildDepotWait(hop, x),
+                  // 案件名は、バーや「倉庫」の帯に隠れないよう常に最前面に描く。
+                  for (final job in jobs.where(
+                    (j) => j.vehicles.contains(vehicle),
+                  ))
+                    _buildJobCaption(
+                      context,
+                      job,
+                      x,
+                      _jobCaption(job, override: job.title),
+                      colors.vehicle(vehicle),
+                    ),
                 ],
               ),
             ),
@@ -832,6 +842,14 @@ class _DayScheduleGanttView extends StatelessWidget {
                 for (final leg
                     in travel?.legsForJob(job) ?? const <TravelLeg>[])
                   ?_buildTravelSegment(leg, x, color: colors.of(job)),
+                // 案件名は、帯に隠れたり途中で切れたりしないよう常に最前面に描く。
+                _buildJobCaption(
+                  context,
+                  job,
+                  x,
+                  _jobCaption(job),
+                  colors.of(job),
+                ),
               ],
             ),
           ),
@@ -1180,12 +1198,23 @@ class _DayScheduleGanttView extends StatelessWidget {
     );
   }
 
+  /// 案件の表示名。milestoneの設営・撤収は下の帯に任せ、重複させない。
+  String _jobCaption(ScheduleJob job, {String? override}) {
+    return override ??
+        job.milestones
+            .where((m) => stopWorkOf(m.label) == StopWork.none)
+            .map(
+              (m) => '${m.label.isEmpty ? '' : m.label}${_formatSpan(m.time)}',
+            )
+            .join(' → ');
+  }
+
+  /// 案件のバー（色だけ。文字は[_buildJobCaption]が常に最前面に別で描く）。
   Widget _buildJobBar(
     BuildContext context,
     ScheduleJob job,
     double Function(int) x, {
     List<Color>? fill,
-    String? captionOverride,
   }) {
     final span = job.span!;
     final barColors = fill ?? colors.forJob(job);
@@ -1193,16 +1222,6 @@ class _DayScheduleGanttView extends StatelessWidget {
     final left = x(span.start!);
     final isPoint = span.start == span.end;
     final width = isPoint ? 0.0 : x(span.end!) - left;
-    final caption =
-        captionOverride ??
-        job.milestones
-            // 設営・撤収のある予定は、その帯（同じ高さで重ねて描く）に
-            // 任せて、ここでは重複させない。
-            .where((m) => stopWorkOf(m.label) == StopWork.none)
-            .map(
-              (m) => '${m.label.isEmpty ? '' : m.label}${_formatSpan(m.time)}',
-            )
-            .join(' → ');
 
     if (isPoint) {
       return Positioned(
@@ -1211,38 +1230,16 @@ class _DayScheduleGanttView extends StatelessWidget {
         bottom: 0,
         child: GestureDetector(
           onTap: () => _showJobDetailSheet(context, job, colors),
-          child: Row(
-            children: [
-              Container(
-                width: 14,
-                height: 14,
-                decoration: BoxDecoration(
-                  gradient: _stripes(barColors, opacity: opacity),
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 2),
-                ),
+          child: Center(
+            child: Container(
+              width: 14,
+              height: 14,
+              decoration: BoxDecoration(
+                gradient: _stripes(barColors, opacity: opacity),
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white, width: 2),
               ),
-              const SizedBox(width: 4),
-              // 車の行などでバーと重なっても読めるよう、下地を敷く。
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                decoration: BoxDecoration(
-                  color: AppColors.surface.withValues(alpha: 0.9),
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: Text(
-                  caption,
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: Color.lerp(
-                      barColors.first,
-                      AppColors.textPrimary,
-                      0.25,
-                    )!.withValues(alpha: opacity),
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       );
@@ -1257,39 +1254,60 @@ class _DayScheduleGanttView extends StatelessWidget {
       width: barWidth,
       child: GestureDetector(
         onTap: () => _showJobDetailSheet(context, job, colors),
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: _stripes(barColors, opacity: 0.85 * opacity),
-                  borderRadius: BorderRadius.circular(6),
-                ),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: _stripes(barColors, opacity: 0.85 * opacity),
+            borderRadius: BorderRadius.circular(6),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// 案件名などのラベル。バーの色や「倉庫」の帯など、下に何があっても
+  /// 隠れたり途中で切れたりしないよう、常に最前面に・幅を切らずに浮かせて描く。
+  Widget _buildJobCaption(
+    BuildContext context,
+    ScheduleJob job,
+    double Function(int) x,
+    String caption,
+    Color accentColor,
+  ) {
+    final span = job.span!;
+    if (span.start == null) return const SizedBox.shrink();
+    final opacity = job.isTentative ? 0.45 : 1.0;
+    final isPoint = span.start == span.end;
+    final left = x(span.start!) + (isPoint ? 11 : 6);
+    return Positioned(
+      left: left,
+      top: isPoint ? 0 : _jobBarTop,
+      bottom: isPoint ? 0 : _jobBarBottom,
+      child: GestureDetector(
+        onTap: () => _showJobDetailSheet(context, job, colors),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+            decoration: BoxDecoration(
+              color: AppColors.surface.withValues(alpha: 0.92),
+              borderRadius: BorderRadius.circular(4),
+            ),
+            child: Text(
+              caption,
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.visible,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: Color.lerp(
+                  accentColor,
+                  AppColors.textPrimary,
+                  0.25,
+                )!.withValues(alpha: opacity),
               ),
             ),
-            Positioned.fill(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    caption,
-                    maxLines: 1,
-                    overflow: TextOverflow.clip,
-                    softWrap: false,
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: Colors.white,
-                      fontWeight: FontWeight.w600,
-                      shadows: [
-                        Shadow(color: Color(0x66000000), blurRadius: 2),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
