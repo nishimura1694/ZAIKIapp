@@ -730,38 +730,6 @@ class _DayScheduleGanttView extends StatelessWidget {
       );
     }
 
-    if (jobs.isNotEmpty) {
-      addSection('案件・予約 (${jobs.length})');
-      for (final job in jobs) {
-        labelCells.add(
-          _GanttJobLabel(
-            job: job,
-            height: _rowHeight,
-            colors: colors,
-            onHide: onHideJob == null ? null : () => onHideJob!(job),
-          ),
-        );
-        gridCells.add(
-          SizedBox(
-            height: _rowHeight,
-            width: gridWidth,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                _buildJobBar(context, job, x),
-                ..._buildWorkStrips(job, x, color: colors.of(job)),
-                // 移動は行の下端の帯に、案件のバーより手前に描く
-                // （現場にいるあいだに倉庫へ戻る移動もバーに隠れないように）。
-                for (final leg
-                    in travel?.legsForJob(job) ?? const <TravelLeg>[])
-                  ?_buildTravelSegment(leg, x, color: colors.of(job)),
-              ],
-            ),
-          ),
-        );
-      }
-    }
-
     // 車ごとの行。その車を使う案件を並べ、同じ車の予定が重なっていないかを見られるようにする。
     {
       final vehicles = [
@@ -834,10 +802,41 @@ class _DayScheduleGanttView extends StatelessWidget {
       }
     }
 
-    // 「スタッフ欄へ」ボタンで飛ぶ位置（上の時刻の見出し＋ここまでの行の高さ）。
+    if (jobs.isNotEmpty) {
+      addSection('案件・予約 (${jobs.length})');
+      for (final job in jobs) {
+        labelCells.add(
+          _GanttJobLabel(
+            job: job,
+            height: _rowHeight,
+            colors: colors,
+            onHide: onHideJob == null ? null : () => onHideJob!(job),
+          ),
+        );
+        gridCells.add(
+          SizedBox(
+            height: _rowHeight,
+            width: gridWidth,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                _buildJobBar(context, job, x),
+                ..._buildWorkStrips(job, x, color: colors.of(job)),
+                // 移動は行の下端の帯に、案件のバーより手前に描く
+                // （現場にいるあいだに倉庫へ戻る移動もバーに隠れないように）。
+                for (final leg
+                    in travel?.legsForJob(job) ?? const <TravelLeg>[])
+                  ?_buildTravelSegment(leg, x, color: colors.of(job)),
+              ],
+            ),
+          ),
+        );
+      }
+    }
+
+    // 「スタッフ欄へ」ボタンで飛ぶ位置（ここまでの行の高さ。時刻の見出しは固定表示なので含めない）。
     final sectionCount = labelCells.whereType<Container>().length;
     final staffSectionTop =
-        _headerHeight +
         sectionCount * _sectionHeight +
         (labelCells.length - sectionCount) * _rowHeight;
     addSection('スタッフ (${schedule.staff.length})');
@@ -864,6 +863,28 @@ class _DayScheduleGanttView extends StatelessWidget {
       );
     }
 
+    // 時刻の見出し（横スクロールは本体と連動させつつ、縦スクロールでは流れないようにする）。
+    final header = SizedBox(
+      width: gridWidth,
+      height: _headerHeight,
+      child: Stack(
+        children: [
+          for (var h = startHour; h <= endHour; h++)
+            Positioned(
+              left: (h - startHour) * _hourWidth + 4,
+              top: 6,
+              child: Text(
+                '$h',
+                style: const TextStyle(
+                  fontSize: 11,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+
     final grid = SizedBox(
       width: gridWidth,
       child: Stack(
@@ -874,35 +895,11 @@ class _DayScheduleGanttView extends StatelessWidget {
               painter: _HourGridPainter(
                 hours: endHour - startHour,
                 hourWidth: _hourWidth,
-                top: _headerHeight,
+                top: 0,
               ),
             ),
           ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(
-                height: _headerHeight,
-                child: Stack(
-                  children: [
-                    for (var h = startHour; h <= endHour; h++)
-                      Positioned(
-                        left: (h - startHour) * _hourWidth + 4,
-                        top: 6,
-                        child: Text(
-                          '$h',
-                          style: const TextStyle(
-                            fontSize: 11,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              ...gridCells,
-            ],
-          ),
+          Column(crossAxisAlignment: CrossAxisAlignment.start, children: gridCells),
           if (showNow)
             Positioned(
               left: x(nowMinutes) - 1,
@@ -927,32 +924,15 @@ class _DayScheduleGanttView extends StatelessWidget {
           hasTravel: travelTimings.isNotEmpty,
         ),
         Expanded(
-          child: _GanttVerticalScroll(
+          child: _GanttTimelinePanel(
             key: ValueKey(schedule.date),
+            labelWidth: _labelWidth,
+            headerHeight: _headerHeight,
             staffSectionTop: staffSectionTop,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(
-                  width: _labelWidth,
-                  child: Column(
-                    children: [
-                      const SizedBox(height: _headerHeight),
-                      ...labelCells,
-                    ],
-                  ),
-                ),
-                const VerticalDivider(width: 1),
-                Expanded(
-                  child: _InitialOffsetHorizontalScroll(
-                    // 日付が変わったら初期位置を合わせ直す。
-                    key: ValueKey(schedule.date),
-                    initialOffset: initialOffset,
-                    child: grid,
-                  ),
-                ),
-              ],
-            ),
+            initialOffset: initialOffset,
+            header: header,
+            labelCells: labelCells,
+            grid: grid,
           ),
         ),
       ],
@@ -1519,47 +1499,79 @@ class _DayScheduleGanttView extends StatelessWidget {
   }
 }
 
-/// ガントの縦スクロール。スタッフ欄が見えていないときは「スタッフ欄へ」ボタンを出す。
-class _GanttVerticalScroll extends StatefulWidget {
+/// ガント全体のスクロール管理。
+/// 時刻の見出し（[header]）は横スクロールだけ本体（[grid]）と連動させ、
+/// 縦スクロールでは流れずに常に上に固定表示する。
+/// また、スタッフ欄が見えていないときは「スタッフ欄へ」ボタンを出す。
+class _GanttTimelinePanel extends StatefulWidget {
+  final double labelWidth;
+  final double headerHeight;
   final double staffSectionTop;
-  final Widget child;
+  final double initialOffset;
+  final Widget header;
+  final List<Widget> labelCells;
+  final Widget grid;
 
-  const _GanttVerticalScroll({
+  const _GanttTimelinePanel({
     super.key,
+    required this.labelWidth,
+    required this.headerHeight,
     required this.staffSectionTop,
-    required this.child,
+    required this.initialOffset,
+    required this.header,
+    required this.labelCells,
+    required this.grid,
   });
 
   @override
-  State<_GanttVerticalScroll> createState() => _GanttVerticalScrollState();
+  State<_GanttTimelinePanel> createState() => _GanttTimelinePanelState();
 }
 
-class _GanttVerticalScrollState extends State<_GanttVerticalScroll> {
-  final ScrollController _controller = ScrollController();
+class _GanttTimelinePanelState extends State<_GanttTimelinePanel> {
+  final ScrollController _vController = ScrollController();
+  late final ScrollController _hHeaderController = ScrollController(
+    initialScrollOffset: widget.initialOffset,
+  );
+  late final ScrollController _hBodyController = ScrollController(
+    initialScrollOffset: widget.initialOffset,
+  );
   bool _staffVisible = true;
 
   @override
   void initState() {
     super.initState();
-    _controller.addListener(_update);
+    _vController.addListener(_update);
+    _hBodyController.addListener(_syncHeader);
     WidgetsBinding.instance.addPostFrameCallback((_) => _update());
   }
 
   @override
-  void didUpdateWidget(covariant _GanttVerticalScroll oldWidget) {
+  void didUpdateWidget(covariant _GanttTimelinePanel oldWidget) {
     super.didUpdateWidget(oldWidget);
     WidgetsBinding.instance.addPostFrameCallback((_) => _update());
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _vController.dispose();
+    _hHeaderController.dispose();
+    _hBodyController.dispose();
     super.dispose();
   }
 
+  void _syncHeader() {
+    if (!_hHeaderController.hasClients || !_hBodyController.hasClients) {
+      return;
+    }
+    final offset = _hBodyController.offset;
+    if (_hHeaderController.offset != offset) {
+      _hHeaderController.jumpTo(offset);
+    }
+  }
+
   void _update() {
-    if (!mounted || !_controller.hasClients) return;
-    final position = _controller.position;
+    if (!mounted || !_vController.hasClients) return;
+    final position = _vController.position;
     final top = widget.staffSectionTop;
     // スタッフ欄の見出しが画面の中に見えていれば、ボタンはいらない。
     final visible =
@@ -1570,12 +1582,12 @@ class _GanttVerticalScrollState extends State<_GanttVerticalScroll> {
   }
 
   void _jumpToStaff() {
-    if (!_controller.hasClients) return;
+    if (!_vController.hasClients) return;
     final target = math.min(
       widget.staffSectionTop,
-      _controller.position.maxScrollExtent,
+      _vController.position.maxScrollExtent,
     );
-    _controller.animateTo(
+    _vController.animateTo(
       target,
       duration: const Duration(milliseconds: 300),
       curve: Curves.easeOut,
@@ -1584,64 +1596,73 @@ class _GanttVerticalScrollState extends State<_GanttVerticalScroll> {
 
   @override
   Widget build(BuildContext context) {
-    return NotificationListener<ScrollMetricsNotification>(
-      onNotification: (_) {
-        _update();
-        return false;
-      },
-      child: Stack(
-        children: [
-          SingleChildScrollView(controller: _controller, child: widget.child),
-          if (!_staffVisible)
-            Positioned(
-              right: 16,
-              bottom: 16,
-              child: FloatingActionButton.extended(
-                heroTag: null,
-                onPressed: _jumpToStaff,
-                icon: const Icon(Icons.people_alt_outlined),
-                label: const Text('スタッフ欄へ'),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          height: widget.headerHeight,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(width: widget.labelWidth),
+              const VerticalDivider(width: 1),
+              Expanded(
+                child: ClipRect(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    controller: _hHeaderController,
+                    physics: const NeverScrollableScrollPhysics(),
+                    child: widget.header,
+                  ),
+                ),
               ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: NotificationListener<ScrollMetricsNotification>(
+            onNotification: (_) {
+              _update();
+              return false;
+            },
+            child: Stack(
+              children: [
+                SingleChildScrollView(
+                  controller: _vController,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(
+                        width: widget.labelWidth,
+                        child: Column(children: widget.labelCells),
+                      ),
+                      const VerticalDivider(width: 1),
+                      Expanded(
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          controller: _hBodyController,
+                          child: widget.grid,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (!_staffVisible)
+                  Positioned(
+                    right: 16,
+                    bottom: 16,
+                    child: FloatingActionButton.extended(
+                      heroTag: null,
+                      onPressed: _jumpToStaff,
+                      icon: const Icon(Icons.people_alt_outlined),
+                      label: const Text('スタッフ欄へ'),
+                    ),
+                  ),
+              ],
             ),
-        ],
-      ),
-    );
-  }
-}
-
-class _InitialOffsetHorizontalScroll extends StatefulWidget {
-  final double initialOffset;
-  final Widget child;
-
-  const _InitialOffsetHorizontalScroll({
-    super.key,
-    required this.initialOffset,
-    required this.child,
-  });
-
-  @override
-  State<_InitialOffsetHorizontalScroll> createState() =>
-      _InitialOffsetHorizontalScrollState();
-}
-
-class _InitialOffsetHorizontalScrollState
-    extends State<_InitialOffsetHorizontalScroll> {
-  late final ScrollController _controller = ScrollController(
-    initialScrollOffset: widget.initialOffset,
-  );
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      controller: _controller,
-      child: widget.child,
+          ),
+        ),
+      ],
     );
   }
 }
