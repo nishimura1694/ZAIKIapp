@@ -866,6 +866,11 @@ class _BookingDetailSheetState extends State<BookingDetailSheet> {
                       },
                     ),
                     _detailRow(Icons.badge_outlined, '担当者', data['staffName']),
+                    _detailRow(
+                      Icons.category_outlined,
+                      '案件ジャンル',
+                      normalizeBookingGenre(data['genre']),
+                    ),
                     if (data['dropboxUrl'] != null &&
                         data['dropboxUrl'].toString().isNotEmpty)
                       Padding(

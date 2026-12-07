@@ -206,6 +206,7 @@ Future<EstimateBookingCreationResult> _createBookingFromEstimateJob(
     'isTra': false,
     'isOpe': false,
     'isShajo': false,
+    'genre': null,
     'staffName': '',
     'bookingDate': bookingDate,
     'remarks': '',

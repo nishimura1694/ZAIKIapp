@@ -22,6 +22,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'firebase_options.dart';
 import 'package:geolocator/geolocator.dart';
+import 'core/booking_genre.dart';
 import 'core/day_schedule.dart';
 import 'core/travel_plan.dart';
 import 'services/booking_notification_service.dart';

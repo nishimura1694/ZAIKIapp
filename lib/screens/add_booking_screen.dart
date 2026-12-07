@@ -83,6 +83,7 @@ class _AddBookingScreenState extends State<AddBookingScreen> {
   bool _isTra = false;
   bool _isOpe = false;
   bool _isShajo = false;
+  String? _genre;
   List<_SearchResultDocument> _lastVenuePickerDocs = const [];
   String? _lastSavedDraftSignature;
 
@@ -107,6 +108,7 @@ class _AddBookingScreenState extends State<AddBookingScreen> {
       'venueId': _selectedVenueId,
       'venueName': (_selectedVenueName ?? _venueSearchController.text).trim(),
       'customerTags': customerTags,
+      'genre': _genre,
       'imageUrls': _existingUrls,
       'pdfUrls': _existingPdfUrls,
       'pdfFileNames': _existingPdfNames,
@@ -140,6 +142,7 @@ class _AddBookingScreenState extends State<AddBookingScreen> {
       _isTra = d['isTra'] == true || customerTags.contains('トラ');
       _isOpe = d['isOpe'] == true || customerTags.contains('オペ');
       _isShajo = d['isShajo'] == true || customerTags.contains('車上');
+      _genre = normalizeBookingGenre(d['genre']);
       _selectedVenueId = d['venueId'];
       _selectedVenueName = d['venueName'];
       _venueSearchController.text = d['venueName'] ?? '';
@@ -462,6 +465,7 @@ class _AddBookingScreenState extends State<AddBookingScreen> {
       'isTra': _isTra,
       'isOpe': _isOpe,
       'isShajo': _isShajo,
+      'genre': _genre,
       'staffName': _staffController.text.trim(),
       'bookingDate': _dateController.text.trim(),
       'remarks': _remarksController.text.trim(),
@@ -595,6 +599,7 @@ class _AddBookingScreenState extends State<AddBookingScreen> {
                     hintText: '例: 20260905エアコン',
                   ),
                   if (widget.docId != null) _buildCustomerTagSelector(),
+                  _buildGenreSelector(),
                   _buildTextField(_staffController, '担当者', maxLines: 3),
                   _buildDatePicker(),
                   const SizedBox(height: 24),
@@ -796,6 +801,48 @@ class _AddBookingScreenState extends State<AddBookingScreen> {
               setState(() => _isShajo = selected);
             },
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildGenreSelector() {
+    final selected = _genre == null
+        ? null
+        : bookingGenres.where((g) => g.label == _genre).firstOrNull;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 15),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            '案件ジャンル',
+            style: TextStyle(fontSize: 12, color: Colors.grey),
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              for (final genre in bookingGenres)
+                ChoiceChip(
+                  label: Text(genre.label),
+                  selected: _genre == genre.label,
+                  onSelected: (isSelected) {
+                    // もう一度押すと未選択に戻せる
+                    setState(() => _genre = isSelected ? genre.label : null);
+                  },
+                ),
+            ],
+          ),
+          if (selected != null && selected.example.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                '例: ${selected.example}',
+                style: const TextStyle(fontSize: 12, color: Colors.grey),
+              ),
+            ),
         ],
       ),
     );
