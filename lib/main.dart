@@ -55,6 +55,7 @@ part 'screens/add_booking_screen.dart';
 part 'screens/photo_annotation_page.dart';
 part 'screens/photo_album_screen.dart';
 part 'screens/settings_screen.dart';
+part 'screens/genre_stats_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();

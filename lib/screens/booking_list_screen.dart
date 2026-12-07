@@ -268,6 +268,14 @@ class _BookingListScreenState extends State<BookingListScreen>
             : null,
         actions: [
           IconButton(
+            icon: const Icon(Icons.bar_chart),
+            tooltip: 'ジャンル別集計',
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const GenreStatsScreen()),
+            ),
+          ),
+          IconButton(
             icon: const Icon(Icons.settings_outlined),
             tooltip: '設定',
             onPressed: () => Navigator.push(
