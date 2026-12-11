@@ -551,6 +551,12 @@
       ]
     },
     {
+      "folder": "0320-22四天王寺（和光館）",
+      "deliveryDate": "2027-03-20",
+      "note": "見積ファイルなし（資料のみ）",
+      "items": []
+    },
+    {
       "folder": "0320シンクファンズ(豊中市)（豊中つばさ公園『ma-zika』）",
       "clientName": "シンク・ファンズ株式会社",
       "deliveryAddress": "豊中つばさ公園『ma-zika』",
@@ -728,7 +734,7 @@
       ]
     },
     {
-      "folder": "0321田中さま(大阪城野音)（大阪城音楽堂）",
+      "folder": "0321田中さま(大阪城野音)キャン（大阪城音楽堂）",
       "clientName": "日本ダウン症協会大阪支部",
       "deliveryAddress": "大阪城音楽堂",
       "deliveryAddressDetail": "〒540-0002 大阪府大阪市中央区大阪城３−１１",
@@ -820,6 +826,51 @@
           "name": "搬入出追加人員",
           "memo": "2P",
           "qty": 1,
+          "duration": "12h"
+        },
+        {
+          "category": "運搬サービス",
+          "name": "トランスポート＿エリア1",
+          "memo": "運搬・設営・撤収",
+          "qty": 1,
+          "duration": "12h"
+        }
+      ]
+    },
+    {
+      "folder": "0322千田さま（大阪城野音）（大阪城野外音楽堂）",
+      "clientName": "千田　優希",
+      "deliveryAddress": "大阪城野外音楽堂",
+      "deliveryAddressDetail": "〒540-0002 大阪府大阪市中央区大阪城３−１１",
+      "deliveryDate": "2027-03-22",
+      "time": "09:30",
+      "returnTime": "16:45",
+      "items": [
+        {
+          "category": "セットプラン",
+          "name": "楽々PAセット",
+          "memo": "・ミキサー×1\n・スピーカー×2\n・スピーカースタンド×2\n・有線マイク最大4本まで\n・マイクスタンド最大4本まで\n・スピーカーケーブル20ｍ×2\n・マイクケーブル10ｍ×4",
+          "qty": 1,
+          "duration": "12h"
+        },
+        {
+          "category": "スピーカー類",
+          "name": "スピーカー",
+          "memo": "EV SX300",
+          "qty": 2,
+          "duration": "12h"
+        },
+        {
+          "category": "ケーブル類",
+          "name": "スピーカーケーブル",
+          "memo": "20m",
+          "qty": 2,
+          "duration": "12h"
+        },
+        {
+          "category": "ケーブル類",
+          "name": "音源再生用ケーブル",
+          "qty": 2,
           "duration": "12h"
         },
         {
