@@ -476,15 +476,19 @@ enum VehicleShare {
     _ => null,
   };
 
-  /// 保存するときの値（[both] は保存しない）。
+  /// 保存するときの値。
+  ///
+  /// [both] は、シフト表から「撤収だけ」などと読み取った車を
+  /// 画面で「設営と撤収」に戻したときだけ保存する。
   String get storageValue => switch (this) {
-    both => '',
+    both => 'both',
     stay => 'stay',
     setupOnly => 'setup',
     teardownOnly => 'teardown',
   };
 
   static VehicleShare? fromStorage(Object? value) => switch (value) {
+    'both' => both,
     'stay' => stay,
     String v when v.startsWith('stay:') => stay,
     'setup' => setupOnly,
@@ -497,6 +501,27 @@ enum VehicleShare {
     if (value is! String || !value.startsWith('stay:')) return null;
     final minutes = int.tryParse(value.substring(5));
     return minutes == null || minutes < 0 || minutes > 48 * 60 ? null : minutes;
+  }
+
+  /// シフト表の書き方から読み取った、その車の担当。
+  ///
+  /// 設営と撤収の両方がある案件で、車が搬出・バラシの行やその下にだけ
+  /// 書かれていれば [teardownOnly]、搬入・入りの行やその下にだけ書かれていれば
+  /// [setupOnly]。それ以外（タイトルの行に書かれている、両方に書かれているなど）は null。
+  static VehicleShare? fromSheet(ScheduleJob job, String vehicle) {
+    final labels = job.vehicleLabels[vehicle];
+    if (labels == null || labels.isEmpty) return null;
+    final works = job.milestones.map((m) => stopWorkOf(m.label)).toSet();
+    if (!works.contains(StopWork.setup) || !works.contains(StopWork.teardown)) {
+      return null;
+    }
+    final vehicleWorks = labels.map(stopWorkOf).toSet();
+    if (vehicleWorks.length != 1) return null;
+    return switch (vehicleWorks.single) {
+      StopWork.setup => setupOnly,
+      StopWork.teardown => teardownOnly,
+      StopWork.none => null,
+    };
   }
 
   /// 「ずっと現場」と、現場を出る時刻を保存するときの値。

@@ -101,6 +101,13 @@ class ScheduleJob {
   /// 本文に出てくる車（レジアス・ハイエース・レンタ①など）。
   final List<String> vehicles;
 
+  /// 車ごとの、その車が書かれていた項目のラベル（「搬入」「バラシ」など）。
+  ///
+  /// 「搬出14:00 ﾚﾝﾀ①」のように項目の行に書かれていればその項目、
+  /// 「バラシ18:00」の次の行のように項目の下に書かれていれば直前の項目になる。
+  /// 最初の項目より前（タイトルや人数の行）に書かれていれば空文字で、案件全体を表す。
+  final Map<String, Set<String>> vehicleLabels;
+
   final bool isTentative;
   final bool isCancelled;
 
@@ -114,6 +121,7 @@ class ScheduleJob {
     required this.milestones,
     required this.staff,
     this.vehicles = const [],
+    this.vehicleLabels = const {},
     this.section,
     this.isTentative = false,
     this.isCancelled = false,
@@ -609,6 +617,19 @@ ScheduleJob _parseJobBlock(
   final staff = findStaffNames(details.join('\n'), knownStaff);
   // 車はタイトル行（「ﾚﾝﾀ①②」など）にも書かれるので、ブロック全体から探す。
   final vehicles = findVehicles(lines.join('\n'));
+  // どの項目（搬入・搬出など）の行やその下に書かれていたかも覚えておく。
+  final vehicleLabels = <String, Set<String>>{};
+  String? currentLabel = initialLabel;
+  for (final line in lines) {
+    final normalized = normalizeScheduleText(line);
+    final label = _isLabelOnlyLine(normalized)
+        ? _canonicalLabel(normalized.trim())
+        : _findLabel(normalized);
+    if (label != null) currentLabel = label;
+    for (final v in findVehicles(line)) {
+      vehicleLabels.putIfAbsent(v, () => {}).add(currentLabel ?? '');
+    }
+  }
 
   return ScheduleJob(
     source: source,
@@ -618,6 +639,7 @@ ScheduleJob _parseJobBlock(
     milestones: milestones,
     staff: staff,
     vehicles: vehicles,
+    vehicleLabels: vehicleLabels,
     isTentative: isTentative,
     isCancelled: isCancelled,
     progress: progress,

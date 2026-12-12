@@ -821,8 +821,10 @@ class _DayScheduleTravelHostState extends State<_DayScheduleTravelHost> {
       ? _jobWork[scheduleJobKey(_date, job)]?.stayUntil[vehicle]
       : null;
 
+  /// 画面で選んだ担当。選んでいなければ、シフト表の書き方から読み取った担当。
   VehicleShare _vehicleShareOf(ScheduleJob job, String vehicle) =>
       _jobWork[scheduleJobKey(_date, job)]?.vehicles[vehicle] ??
+      VehicleShare.fromSheet(job, vehicle) ??
       VehicleShare.both;
 
   Future<void> _setVehicleShare(
@@ -834,7 +836,9 @@ class _DayScheduleTravelHostState extends State<_DayScheduleTravelHost> {
     final saved = _jobWork[scheduleJobKey(_date, job)];
     final vehicles = {...?saved?.vehicles};
     final until = {...?saved?.stayUntil}..remove(vehicle);
-    if (share == VehicleShare.both) {
+    final fromSheet = VehicleShare.fromSheet(job, vehicle) ?? VehicleShare.both;
+    if (share == fromSheet && share != VehicleShare.stay) {
+      // シフト表から読み取れる担当と同じなら、保存しない。
       vehicles.remove(vehicle);
     } else {
       vehicles[vehicle] = share;

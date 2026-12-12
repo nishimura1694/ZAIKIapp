@@ -478,9 +478,7 @@ void main() {
     test('撤収のない日に「ずっと現場」なら、決めた時刻まで現場にいて帰庫する', () {
       final day1 = parseZaikiDaySchedule(
         date: DateTime(2026, 11, 27),
-        row: _row({
-          ZaikiShiftColumns.transport: 'トラ 古川さま 服部緑地\nハイエース\n搬入9:00',
-        }),
+        row: _row({ZaikiShiftColumns.transport: 'トラ 古川さま 服部緑地\nハイエース\n搬入9:00'}),
       );
       final plan = planTravel(
         day1,
@@ -500,9 +498,7 @@ void main() {
     test('現場を出る時刻が設営の終わりより前なら、設営の終わりに出る', () {
       final day1 = parseZaikiDaySchedule(
         date: DateTime(2026, 11, 27),
-        row: _row({
-          ZaikiShiftColumns.transport: 'トラ 古川さま 服部緑地\nハイエース\n搬入9:00',
-        }),
+        row: _row({ZaikiShiftColumns.transport: 'トラ 古川さま 服部緑地\nハイエース\n搬入9:00'}),
       );
       final plan = planTravel(
         day1,
@@ -624,6 +620,79 @@ void main() {
 
     test('立ち寄りがなければ元の予定のまま', () {
       expect(identical(withExtraStops(base, const []), base), isTrue);
+    });
+  });
+
+  group('VehicleShare.fromSheet', () {
+    // 2026/12/13 のシフト表（K列）の書き方そのまま。
+    final jobs = parseJobsCell(
+      [
+        '✅オペ本番日　徳原さん',
+        'バン2～3台',
+        '野添西村ﾊｲｴｰｽ',
+        '入り9：00',
+        'バラシ18：00　＋2台',
+        '灰塚ﾚｼﾞｱｽ　松原ﾚﾝﾀ②+町',
+        '灰塚楽器積んだら立命館へ',
+        '',
+        '✅🚙📝トラ　茶屋町　宮崎様',
+        '2P CC支払',
+        '搬入7:30　松原ニコ　ﾚﾝﾀ②',
+        '搬出14:45　松原ニコ　ﾚﾝﾀ②',
+        '',
+        '🚙📝車上　本町　牟田さま',
+        '１P',
+        '搬入15：15　灰塚ﾚｼﾞｱｽ',
+        '搬出20：00　野崎ﾚﾝﾀ①',
+        '',
+        '✅車上　立命館大学びわこ　森本様',
+        '1P',
+        '搬出　21：00　灰塚ﾚｼﾞｱｽ',
+      ].join('\n'),
+      ScheduleJobSource.transport,
+    );
+    ScheduleJob job(String name) =>
+        jobs.firstWhere((j) => j.title.contains(name));
+
+    test('バラシの下に書かれた車は撤収だけ', () {
+      expect(
+        VehicleShare.fromSheet(job('徳原'), vehicleRegius),
+        VehicleShare.teardownOnly,
+      );
+      expect(
+        VehicleShare.fromSheet(job('徳原'), vehicleRental2),
+        VehicleShare.teardownOnly,
+      );
+    });
+
+    test('項目より前に書かれた車は決めない（設営と撤収）', () {
+      expect(VehicleShare.fromSheet(job('徳原'), vehicleHiace), isNull);
+    });
+
+    test('搬入・搬出の行にそれぞれ書かれた車は、その作業だけ', () {
+      expect(
+        VehicleShare.fromSheet(job('牟田'), vehicleRegius),
+        VehicleShare.setupOnly,
+      );
+      expect(
+        VehicleShare.fromSheet(job('牟田'), vehicleRental1),
+        VehicleShare.teardownOnly,
+      );
+    });
+
+    test('搬入と搬出の両方に書かれた車は決めない', () {
+      expect(VehicleShare.fromSheet(job('宮崎'), vehicleRental2), isNull);
+    });
+
+    test('撤収しかない案件では決めない', () {
+      expect(VehicleShare.fromSheet(job('森本'), vehicleRegius), isNull);
+    });
+
+    test('「設営と撤収」は保存して読み戻せる', () {
+      expect(
+        VehicleShare.fromStorage(VehicleShare.both.storageValue),
+        VehicleShare.both,
+      );
     });
   });
 }
