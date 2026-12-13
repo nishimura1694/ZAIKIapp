@@ -306,20 +306,6 @@
           "duration": "12h"
         },
         {
-          "category": "オペレート",
-          "name": "オペレーター人員",
-          "memo": "1P",
-          "qty": 1,
-          "duration": "12h"
-        },
-        {
-          "category": "オペレート",
-          "name": "アシスタント人員A",
-          "memo": "1P_A",
-          "qty": 1,
-          "duration": "12h"
-        },
-        {
           "category": "ギターアンプ系",
           "name": "ギターアンプ",
           "memo": "Roland JC-120",
@@ -378,6 +364,27 @@
           "category": "ドラム関連",
           "name": "キックペダル",
           "memo": "空白6",
+          "qty": 1,
+          "duration": "12h"
+        },
+        {
+          "category": "オペレート",
+          "name": "オペレーター人員",
+          "memo": "1P",
+          "qty": 1,
+          "duration": "12h"
+        },
+        {
+          "category": "オペレート",
+          "name": "アシスタント人員A",
+          "memo": "1P_A",
+          "qty": 1,
+          "duration": "12h"
+        },
+        {
+          "category": "オペレート",
+          "name": "搬出入増員",
+          "memo": "1P",
           "qty": 1,
           "duration": "12h"
         },
@@ -846,6 +853,92 @@
       ]
     },
     {
+      "folder": "0213松木様（住吉大社）（住吉大社吉祥殿）",
+      "clientName": "松木　武尊",
+      "deliveryAddress": "住吉大社吉祥殿",
+      "deliveryAddressDetail": "〒558-0045 大阪府大阪市住吉区住吉２丁目９−８９",
+      "deliveryDate": "2027-02-13",
+      "items": [
+        {
+          "category": "セットプラン",
+          "name": "楽々PAセット",
+          "memo": "・ミキサー×1\n・スピーカー×2\n・スピーカースタンド×2\n・有線マイク最大4本まで\n・マイクスタンド最大4本まで\n・スピーカーケーブル20ｍ×2\n・マイクケーブル10ｍ×4",
+          "qty": 1,
+          "duration": "2日"
+        },
+        {
+          "category": "スピーカー類",
+          "name": "モニタースピーカー",
+          "memo": "パワーアンプ込み",
+          "qty": 1,
+          "duration": "2日"
+        },
+        {
+          "category": "ドラムset",
+          "name": "ドラムセット",
+          "memo": "PEARL masters custom maple\n◆付属物\n【スネア】【ペダル】【マット】\n【シンバル一式】\n・HH*2、Crush*2、Ride*1\n【ハードウェア一式】\n・上記シンバル用スタンド\n・ドラム椅子含む",
+          "qty": 1,
+          "duration": "2日"
+        },
+        {
+          "category": "ギターアンプ系",
+          "name": "ギターアンプ",
+          "memo": "Marshall JCM2000",
+          "qty": 1,
+          "duration": "2日"
+        },
+        {
+          "category": "ギターアンプ系",
+          "name": "ギターアンプキャビネット",
+          "memo": "Marshall 1960A",
+          "qty": 1,
+          "duration": "2日"
+        },
+        {
+          "category": "ギターアンプ系",
+          "name": "ギターアンプ",
+          "memo": "Roland JC-120",
+          "qty": 1,
+          "duration": "2日"
+        },
+        {
+          "category": "ベースアンプ系",
+          "name": "ベースアンプコンボ",
+          "memo": "MARKBASS MB58R CMD102PUR",
+          "qty": 1,
+          "duration": "2日"
+        },
+        {
+          "category": "キーボード関連",
+          "name": "シンセサイザー",
+          "memo": "Roland JUNO-DS",
+          "qty": 1,
+          "duration": "2日"
+        },
+        {
+          "category": "キーボード関連",
+          "name": "キーボードスタンド",
+          "memo": "X型(サービス)",
+          "qty": 1,
+          "duration": "2日"
+        },
+        {
+          "category": "ギターアンプ系",
+          "name": "ギタースタンド",
+          "memo": "アンプ台数分サービス",
+          "qty": 3,
+          "duration": "2日"
+        },
+        {
+          "category": "運搬サービス",
+          "name": "トランスポート＿エリア1",
+          "memo": "運搬・設営・撤収",
+          "qty": 1,
+          "duration": "2日"
+        }
+      ]
+    },
+    {
       "folder": "0214シンクファンズ(淀川河川公園 枚方地区)（淀川河川公園 枚方地区）",
       "clientName": "シンク・ファンズ株式会社",
       "deliveryAddress": "淀川河川公園 枚方地区",
@@ -1087,7 +1180,7 @@
       ]
     },
     {
-      "folder": "0220鈴木さま（芦屋モノリス）",
+      "folder": "0220鈴木さま（芦屋モノリス）（芦屋モノリス）",
       "clientName": "鈴木　慎也",
       "deliveryAddress": "芦屋モノリス",
       "deliveryAddressDetail": "〒659-0066 兵庫県芦屋市大桝町５−２３",
@@ -1095,6 +1188,27 @@
       "time": "未定",
       "returnTime": "未定",
       "items": [
+        {
+          "category": "セットプラン",
+          "name": "楽々PAセット",
+          "memo": "・ミキサー×1\n・スピーカー×2\n・スピーカースタンド×2\n・有線マイク最大4本まで\n・マイクスタンド最大4本まで\n・スピーカーケーブル20ｍ×2\n・マイクケーブル10ｍ×4",
+          "qty": 1,
+          "duration": "12h"
+        },
+        {
+          "category": "マイク",
+          "name": "ダイナミックマイク",
+          "memo": "SENNHEISER e906(ギター用)",
+          "qty": 2,
+          "duration": "12h"
+        },
+        {
+          "category": "ダイレクトボックス",
+          "name": "D.I.",
+          "memo": "Boss DI-1",
+          "qty": 1,
+          "duration": "12h"
+        },
         {
           "category": "ギターアンプ系",
           "name": "ギターアンプ",

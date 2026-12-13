@@ -2258,7 +2258,7 @@
           "category": "スピーカー類",
           "name": "サブウーハー",
           "memo": "Martin AUDIO X118\n◆付属物\n・スピーカーケーブル20ｍ×1",
-          "qty": 2,
+          "qty": 1,
           "duration": "1.5日"
         },
         {
@@ -2848,6 +2848,45 @@
           "category": "運搬サービス",
           "name": "トランスポート＿エリア1",
           "memo": "車上渡しプラン",
+          "qty": 1,
+          "duration": "12h"
+        }
+      ]
+    },
+    {
+      "folder": "1213藤岡さま（ESAKA　MUSE）（ESAKA MUSE）",
+      "clientName": "藤岡　裕起",
+      "deliveryAddress": "ESAKA MUSE",
+      "deliveryAddressDetail": "〒564-0051 大阪府吹田市豊津町１０−１５ モアイビル 5F",
+      "deliveryDate": "2026-12-13",
+      "time": "10:30",
+      "returnTime": "20:00",
+      "items": [
+        {
+          "category": "パーカッション",
+          "name": "コンガ",
+          "memo": "PEARL WHITEWOODCONGAS",
+          "qty": 1,
+          "duration": "12h"
+        },
+        {
+          "category": "パーカッション",
+          "name": "ウィンドチャイム",
+          "memo": "ラテンパーカッション LP511",
+          "qty": 1,
+          "duration": "12h"
+        },
+        {
+          "category": "ドラム関連",
+          "name": "シンバルスタンド",
+          "memo": "ウィンドチャイム用",
+          "qty": 1,
+          "duration": "12h"
+        },
+        {
+          "category": "運搬サービス",
+          "name": "トランスポート＿エリア2",
+          "memo": "車上渡しプラン_2",
           "qty": 1,
           "duration": "12h"
         }
@@ -4003,6 +4042,35 @@
       ]
     },
     {
+      "folder": "1219田幡さま（-）",
+      "clientName": "田幡　勇海",
+      "deliveryAddressDetail": "〒531-0061 大阪市北区長柄西2丁目10-9",
+      "deliveryDate": "2026-12-19",
+      "items": [
+        {
+          "category": "スピーカー類",
+          "name": "パワードスピーカー",
+          "memo": "EV ZLX-12P(スタンド付属)",
+          "qty": 2,
+          "duration": "12h"
+        },
+        {
+          "category": "ケーブル類",
+          "name": "必要ケーブル一式",
+          "memo": "サービス",
+          "qty": 1,
+          "duration": "12h"
+        },
+        {
+          "category": "運搬サービス",
+          "name": "トランスポート＿エリア1",
+          "memo": "運搬・設営・撤収",
+          "qty": 1,
+          "duration": "12h"
+        }
+      ]
+    },
+    {
       "folder": "1220久保田さま(MiaVia)（Mia Via）",
       "clientName": "久保田 展弘",
       "deliveryAddress": "Mia Via",
@@ -4327,6 +4395,8 @@
       "deliveryAddress": "リーガロイヤルホテル大阪",
       "deliveryAddressDetail": "〒530-0005 大阪府大阪市北区中之島５丁目３−６８",
       "deliveryDate": "2026-12-25",
+      "time": "16:00",
+      "returnTime": "20:00",
       "items": [
         {
           "category": "ギターアンプ系",
